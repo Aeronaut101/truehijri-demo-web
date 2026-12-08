@@ -217,6 +217,22 @@ const LOCATION_KEYWORDS: Record<string, string> = {
   "moonsighting-australia": "australia sydney melbourne perth brisbane adelaide oceania asia pacific",
 };
 
+function getLocalTodayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getLocalTodayLabel(): string {
+  return new Date().toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
 export default function App() {
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
@@ -265,7 +281,7 @@ export default function App() {
     return "explorer";
   });
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
-  const [selectedDate, setSelectedDate] = useState("2026-12-07");
+  const [selectedDate, setSelectedDate] = useState(() => getLocalTodayIso());
   const [afterMaghrib, setAfterMaghrib] = useState(false);
   const [apiKey, setApiKey] = useState("hl_demo_buildgood_2026");
 
@@ -710,10 +726,10 @@ export default function App() {
                 />
                 <div className="flex items-center gap-1.5">
                   <button
-                    onClick={() => setSelectedDate("2026-12-07")}
+                    onClick={() => setSelectedDate(getLocalTodayIso())}
                     className="text-xs px-2.5 py-1.5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
                   >
-                    Today (Dec 7, 2026)
+                    Today ({getLocalTodayLabel()})
                   </button>
                   <button
                     onClick={() => setSelectedDate("2025-03-31")}
