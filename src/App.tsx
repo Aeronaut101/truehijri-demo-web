@@ -21,6 +21,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { ApiCodeExamples } from "./components/ApiCodeExamples";
+import { StoryPage } from "./components/StoryPage";
 
 interface HijriDate {
   year: number;
@@ -172,6 +173,15 @@ export default function App() {
     document.documentElement.classList.toggle("dark", darkMode);
     window.localStorage.setItem("truehijri-theme", darkMode ? "dark" : "light");
   }, [darkMode]);
+
+  const [showStory, setShowStory] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    const params = new URLSearchParams(window.location.search);
+    return (
+      window.location.pathname.startsWith("/story") ||
+      params.get("view") === "story"
+    );
+  });
 
   const [activeTab, setActiveTab] = useState<TabKey>(() => {
     if (typeof window === "undefined") return "explorer";
@@ -444,6 +454,21 @@ export default function App() {
   const cardCls =
     "bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs";
 
+  if (showStory) {
+    return (
+      <StoryPage
+        onLaunchApp={(tab) => {
+          if (tab) setActiveTab(tab);
+          setShowStory(false);
+          if (typeof window !== "undefined") {
+            window.history.replaceState({}, "", tab === "docs" ? "/docs" : "/");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+        }}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
       {/* Top Hero Header */}
@@ -478,6 +503,19 @@ export default function App() {
               <span className="text-xs px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 text-slate-300">
                 Premium: <strong className="text-amber-300">9 sources + History</strong>
               </span>
+              <button
+                onClick={() => {
+                  setShowStory(true);
+                  if (typeof window !== "undefined") {
+                    window.history.replaceState({}, "", "/story");
+                    window.scrollTo({ top: 0 });
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/30 transition cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                Our Story
+              </button>
               <button
                 onClick={() => setDarkMode((d) => !d)}
                 aria-label="Toggle dark mode"
