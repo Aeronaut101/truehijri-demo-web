@@ -173,7 +173,21 @@ export default function App() {
     window.localStorage.setItem("truehijri-theme", darkMode ? "dark" : "light");
   }, [darkMode]);
 
-  const [activeTab, setActiveTab] = useState<TabKey>("explorer");
+  const [activeTab, setActiveTab] = useState<TabKey>(() => {
+    if (typeof window === "undefined") return "explorer";
+    const params = new URLSearchParams(window.location.search);
+    const t = params.get("tab") as TabKey | null;
+    if (t && ["explorer", "widget", "business", "docs", "admin"].includes(t)) return t;
+    if (
+      window.location.pathname.startsWith("/docs") ||
+      window.location.hostname.startsWith("developers.") ||
+      window.location.hostname.startsWith("docs.")
+    ) {
+      return "docs";
+    }
+    return "explorer";
+  });
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState("2026-12-07");
   const [afterMaghrib, setAfterMaghrib] = useState(false);
   const [apiKey, setApiKey] = useState("hl_demo_buildgood_2026");
@@ -1131,6 +1145,149 @@ export default function App() {
                   <li>POST /api/v1/history/batch-convert</li>
                   <li>POST /api/v1/admin/override (Bearer token)</li>
                 </ul>
+              </div>
+            </div>
+
+            {/* Supported Source Slugs Reference */}
+            <div className={`${cardCls} p-6 space-y-4`}>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    Supported Source Identifiers (<code>source</code> parameter)
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    Pass any exact slug below as <code>?source=&lt;slug&gt;</code> in GET requests or <code>"source": "&lt;slug&gt;"</code> in JSON payloads.
+                  </p>
+                </div>
+                <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 self-start">
+                  9 live sources (2 OSS + 7 Cloud)
+                </span>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="text-xs uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th className="py-2 pr-3">In-Code Slug</th>
+                      <th className="py-2 pr-3">Committee / Authority</th>
+                      <th className="py-2 pr-3">Region</th>
+                      <th className="py-2 pr-3">Tier</th>
+                      <th className="py-2">Method</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                    {[
+                      {
+                        slug: "chicago-hilal",
+                        name: "Chicago Hilal Committee",
+                        region: "North America (US)",
+                        tier: "oss",
+                        method: "Sunnah physical sighting",
+                      },
+                      {
+                        slug: "umm-al-qura",
+                        name: "Umm al-Qura (Reference Baseline)",
+                        region: "Saudi Arabia",
+                        tier: "oss",
+                        method: "Calculated reference",
+                      },
+                      {
+                        slug: "toronto-hilal",
+                        name: "Hilal Committee of Metropolitan Toronto",
+                        region: "Canada",
+                        tier: "paid",
+                        method: "Sunnah physical sighting",
+                      },
+                      {
+                        slug: "new-crescent-uk",
+                        name: "New Crescent Society",
+                        region: "United Kingdom",
+                        tier: "paid",
+                        method: "Sunnah local sighting",
+                      },
+                      {
+                        slug: "wifaqul-ulama-uk",
+                        name: "Wifaqul Ulama UK",
+                        region: "United Kingdom",
+                        tier: "paid",
+                        method: "Sunnah sighting (UK & regional)",
+                      },
+                      {
+                        slug: "moonsighting-australia",
+                        name: "Moonsighting Australia",
+                        region: "Australia",
+                        tier: "paid",
+                        method: "Sunnah physical sighting",
+                      },
+                      {
+                        slug: "indonesia-bmkg",
+                        name: "Kemenag RI / BMKG (MABIMS)",
+                        region: "Indonesia / SE Asia",
+                        tier: "paid",
+                        method: "Rukyatul Hilal + MABIMS",
+                      },
+                      {
+                        slug: "pakistan-ruet",
+                        name: "Central Ruet-e-Hilal Committee (MORA)",
+                        region: "Pakistan",
+                        tier: "paid",
+                        method: "Sunnah physical sighting",
+                      },
+                      {
+                        slug: "palestine-darifta",
+                        name: "Dar al-Ifta al-Filastiniyah",
+                        region: "Palestine / Jerusalem",
+                        tier: "paid",
+                        method: "Sunnah physical sighting",
+                      },
+                    ].map((src) => (
+                      <tr key={src.slug} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                        <td className="py-2.5 pr-3 whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <code className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-emerald-700 dark:text-emerald-300">
+                              {src.slug}
+                            </code>
+                            <button
+                              onClick={() => {
+                                navigator.clipboard?.writeText(src.slug);
+                                setCopiedSlug(src.slug);
+                                setTimeout(() => setCopiedSlug(null), 1400);
+                              }}
+                              title={`Copy ${src.slug}`}
+                              className="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                            >
+                              {copiedSlug === src.slug ? (
+                                <Check className="w-3.5 h-3.5 text-emerald-500" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        </td>
+                        <td className="py-2.5 pr-3 font-medium text-slate-900 dark:text-slate-100">
+                          {src.name}
+                        </td>
+                        <td className="py-2.5 pr-3 text-xs text-slate-600 dark:text-slate-400">
+                          {src.region}
+                        </td>
+                        <td className="py-2.5 pr-3 whitespace-nowrap">
+                          <span
+                            className={`text-[11px] font-semibold uppercase px-2 py-0.5 rounded-full ${
+                              src.tier === "oss"
+                                ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300"
+                                : "bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300"
+                            }`}
+                          >
+                            {src.tier === "oss" ? "Free OSS" : "Paid Cloud"}
+                          </span>
+                        </td>
+                        <td className="py-2.5 text-xs text-slate-600 dark:text-slate-400">
+                          {src.method}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
 
