@@ -289,7 +289,6 @@ export default function App() {
   const [comparisons, setComparisons] = useState<ComparisonItem[]>([]);
   const [loadingCompare, setLoadingCompare] = useState(true);
   const [syncing, setSyncing] = useState(false);
-  const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [locationQuery, setLocationQuery] = useState("");
   const [regionFilter, setRegionFilter] = useState("all");
   const [methodFilter, setMethodFilter] = useState("all");
@@ -456,7 +455,7 @@ export default function App() {
 
   const handleSyncAll = async () => {
     setSyncing(true);
-    setSyncNotice(null);
+    setOvFeedback(null);
     try {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (adminToken.trim()) {
@@ -467,13 +466,19 @@ export default function App() {
         headers,
         body: JSON.stringify({}),
       });
-      if (res.status === 429) {
-        const data = await res.json().catch(() => ({}));
-        setSyncNotice(
-          data.error || "Live sync is on a 5-minute cooldown to protect committee websites.",
-        );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setOvFeedback({
+          ok: false,
+          text: data.error || `Sync failed (HTTP ${res.status})`,
+        });
         return;
       }
+      const count = Array.isArray(data.results) ? data.results.length : 0;
+      setOvFeedback({
+        ok: true,
+        text: `Synced ${count} live committee adapters successfully.`,
+      });
       await loadComparisons();
     } finally {
       setSyncing(false);
@@ -749,18 +754,9 @@ export default function App() {
                 </label>
               </div>
 
-              <div className="flex flex-col items-end gap-1">
-                <button
-                  onClick={handleSyncAll}
-                  disabled={syncing}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white text-sm font-medium hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
-                >
-                  <RefreshCw className={`w-4 h-4 ${syncing ? "animate-spin" : ""}`} />
-                  {syncing ? "Syncing Live Adapters..." : "Sync Live Adapters"}
-                </button>
-                {syncNotice && (
-                  <p className="text-xs text-amber-700 dark:text-amber-300">{syncNotice}</p>
-                )}
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                <Clock className="w-3.5 h-3.5" />
+                Auto-synced via 29th-night scheduler
               </div>
             </div>
 
@@ -1764,6 +1760,15 @@ export default function App() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={handleSyncAll}
+                    disabled={syncing}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`} />
+                    {syncing ? "Syncing Adapters..." : "Sync Live Adapters"}
+                  </button>
                   <button
                     type="button"
                     onClick={async () => {
