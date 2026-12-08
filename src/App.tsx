@@ -442,9 +442,13 @@ export default function App() {
     setSyncing(true);
     setSyncNotice(null);
     try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (adminToken.trim()) {
+        headers.Authorization = `Bearer ${adminToken.trim()}`;
+      }
       const res = await fetch("/api/v1/scheduler/sync", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({}),
       });
       if (res.status === 429) {
