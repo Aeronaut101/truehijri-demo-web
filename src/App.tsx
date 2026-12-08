@@ -20,6 +20,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
+import { ApiCodeExamples } from "./components/ApiCodeExamples";
 
 interface HijriDate {
   year: number;
@@ -457,7 +458,7 @@ export default function App() {
                 OSS Core: <strong className="text-emerald-300">2 sources (MIT)</strong>
               </span>
               <span className="text-xs px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 text-slate-300">
-                Cloud Tier: <strong className="text-amber-300">7 sources + History</strong>
+                Cloud Tier: <strong className="text-amber-300">9 sources + History</strong>
               </span>
               <button
                 onClick={() => setDarkMode((d) => !d)}
@@ -1118,7 +1119,7 @@ export default function App() {
                 </span>
                 <h3 className="text-base font-bold mt-2">/api/v1/*</h3>
                 <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-                  PostgreSQL-backed tier with 7 regional committees, 2–3 years of archived history, batch business conversion, API keys, and audit-logged overrides.
+                  PostgreSQL-backed tier with 9 regional committees (including Pakistan &amp; Palestine), 2–3 years of archived history, batch business conversion, API keys, and audit-logged overrides.
                 </p>
                 <ul className="text-xs font-mono text-slate-700 dark:text-slate-300 mt-3 space-y-1.5">
                   <li>GET /api/v1/live/compare?date=2026-12-07</li>
@@ -1128,6 +1129,9 @@ export default function App() {
                 </ul>
               </div>
             </div>
+
+            {/* Google-SDK Style Multi-Language Code Examples */}
+            <ApiCodeExamples />
 
             {/* Interactive Runner */}
             <div className={`${cardCls} p-6 space-y-4`}>
