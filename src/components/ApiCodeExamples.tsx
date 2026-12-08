@@ -22,7 +22,7 @@ function getSnippet(
 ): { title: string; subtitle: string; code: string } {
   if (tier === "free") {
     const url = `${baseUrl}/api/oss/v1/current?source=chicago-hilal&includeCalculatedReference=true`;
-    const title = "Free Open-Source Core — Live Committee Hijri Date (No API Key)";
+    const title = "Free Tier (Open) — Live Committee Hijri Date (No API Key)";
     const subtitle =
       "Zero-database endpoint supporting chicago-hilal and umm-al-qura. Always returns fallbackUsed: false when a 29th-night sighting is pending.";
 
@@ -31,7 +31,7 @@ function getSnippet(
         return {
           title,
           subtitle,
-          code: `// TrueHijri Free OSS Core — Node.js 20+ / TypeScript (no API key required)
+          code: `// TrueHijri Free Tier — Node.js 20+ / TypeScript (no API key required)
 interface TrueHijriResponse {
   committeeName: string;
   hijriDate: { formatted: string; year: number; month: number; day: number } | null;
@@ -54,7 +54,7 @@ if (!data.hijriDate) {
         return {
           title,
           subtitle,
-          code: `# Free OSS Core — Python 3 (pip install requests)
+          code: `# Free Tier — Python 3 (pip install requests)
 import requests
 
 resp = requests.get(
@@ -77,7 +77,7 @@ else:
         return {
           title,
           subtitle,
-          code: `// Free OSS Core — Java 11+ (java.net.http.HttpClient)
+          code: `// Free Tier — Java 11+ (java.net.http.HttpClient)
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -100,7 +100,7 @@ public class TrueHijriFreeExample {
         return {
           title,
           subtitle,
-          code: `// Free OSS Core — Go (net/http)
+          code: `// Free Tier — Go (net/http)
 package main
 
 import (
@@ -124,7 +124,7 @@ func main() {
         return {
           title,
           subtitle,
-          code: `// Free OSS Core — C# (.NET 8 HttpClient)
+          code: `// Free Tier — C# (.NET 8 HttpClient)
 using System.Net.Http;
 
 using var client = new HttpClient();
@@ -137,7 +137,7 @@ Console.WriteLine(json);`,
         return {
           title,
           subtitle,
-          code: `# Free OSS Core — cURL (no API key required)
+          code: `# Free Tier — cURL (no API key required)
 curl -s "${url}" | jq '{committee: .committeeName, hijri: .hijriDate.formatted, fallbackUsed}'`,
         };
     }
@@ -146,7 +146,7 @@ curl -s "${url}" | jq '{committee: .committeeName, hijri: .hijriDate.formatted, 
   // PAID CLOUD TIER
   if (paidUseCase === "compare") {
     const url = `${baseUrl}/api/v1/live/compare?date=2026-12-07`;
-    const title = "Paid Cloud API — Multi-Committee Live Comparison (9 Committees)";
+    const title = "Premium Tier — Multi-Committee Live Comparison (9 Committees)";
     const subtitle =
       "Pass your X-API-Key header to compare all 9 committees (US, Canada, UK, Palestine, Pakistan, Indonesia, Australia, Saudi baseline) with divergence vs. Umm al-Qura.";
 
@@ -155,7 +155,7 @@ curl -s "${url}" | jq '{committee: .committeeName, hijri: .hijriDate.formatted, 
         return {
           title,
           subtitle,
-          code: `// Paid Cloud API — Compare all 9 regional committees
+          code: `// Premium Tier — Compare all 9 regional committees
 const res = await fetch("${url}", {
   headers: {
     "X-API-Key": process.env.TRUEHIJRI_API_KEY ?? "hl_demo_buildgood_2026",
@@ -173,7 +173,7 @@ for (const c of comparisons) {
         return {
           title,
           subtitle,
-          code: `# Paid Cloud API — Compare all 9 regional committees
+          code: `# Premium Tier — Compare all 9 regional committees
 import os
 import requests
 
@@ -193,7 +193,7 @@ for c in resp.json()["comparisons"]:
         return {
           title,
           subtitle,
-          code: `// Paid Cloud API — Java 11+ with X-API-Key authentication
+          code: `// Premium Tier — Java 11+ with X-API-Key authentication
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -218,7 +218,7 @@ public class TrueHijriCloudCompare {
         return {
           title,
           subtitle,
-          code: `// Paid Cloud API — Go with X-API-Key header
+          code: `// Premium Tier — Go with X-API-Key header
 package main
 
 import (
@@ -250,7 +250,7 @@ func main() {
         return {
           title,
           subtitle,
-          code: `// Paid Cloud API — C# (.NET 8)
+          code: `// Premium Tier — C# (.NET 8)
 using System.Net.Http;
 
 using var client = new HttpClient();
@@ -265,7 +265,7 @@ Console.WriteLine(json);`,
         return {
           title,
           subtitle,
-          code: `# Paid Cloud API — Compare all 9 committees
+          code: `# Premium Tier — Compare all 9 committees
 curl -s "${url}" \\
   -H "X-API-Key: hl_demo_buildgood_2026" \\
   | jq '.comparisons[] | {source, hijri: .hijriDate.formatted, diffVsUQ: .calculatedReference.dayDifference}'`,
@@ -275,7 +275,7 @@ curl -s "${url}" \\
 
   // PAID: BATCH HISTORICAL CONVERTER
   const url = `${baseUrl}/api/v1/history/batch-convert`;
-  const title = "Paid Cloud API — Batch Historical Business Ledger Conversion";
+  const title = "Premium Tier — Batch Historical Business Ledger Conversion";
   const subtitle =
     "Convert up to 500 historical Gregorian dates (invoices, payroll, zakat) against a committee's verified PostgreSQL sighting archive in one metered call.";
 
@@ -284,7 +284,7 @@ curl -s "${url}" \\
       return {
         title,
         subtitle,
-        code: `// Paid Cloud API — Batch convert business ledger dates
+        code: `// Premium Tier — Batch convert business ledger dates
 const res = await fetch("${url}", {
   method: "POST",
   headers: {
@@ -307,7 +307,7 @@ console.log("Billable units:", data.billableUnits, "Results:", data.results);`,
       return {
         title,
         subtitle,
-        code: `# Paid Cloud API — Batch historical conversion in Python
+        code: `# Premium Tier — Batch historical conversion in Python
 import os
 import requests
 
@@ -333,7 +333,7 @@ print(resp.json())`,
       return {
         title,
         subtitle,
-        code: `// Paid Cloud API — Batch POST in Java 11+
+        code: `// Premium Tier — Batch POST in Java 11+
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -369,7 +369,7 @@ public class TrueHijriBatchConvert {
       return {
         title,
         subtitle,
-        code: `// Paid Cloud API — Batch POST in Go
+        code: `// Premium Tier — Batch POST in Go
 package main
 
 import (
@@ -399,7 +399,7 @@ func main() {
       return {
         title,
         subtitle,
-        code: `// Paid Cloud API — Batch POST in C# (.NET 8)
+        code: `// Premium Tier — Batch POST in C# (.NET 8)
 using System.Net.Http;
 using System.Text;
 
@@ -426,7 +426,7 @@ Console.WriteLine(await res.Content.ReadAsStringAsync());`,
       return {
         title,
         subtitle,
-        code: `# Paid Cloud API — Batch Historical Conversion
+        code: `# Premium Tier — Batch Historical Conversion
 curl -s -X POST "${url}" \\
   -H "Content-Type: application/json" \\
   -H "X-API-Key: hl_demo_buildgood_2026" \\
@@ -467,7 +467,7 @@ export function ApiCodeExamples() {
             Quickstart &amp; Multi-Language SDK Examples
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Drop-in TrueHijri client examples for both the Free Open-Source Core and Paid Cloud API across major backend languages.
+            Drop-in TrueHijri client examples for both the Free Tier (Open) and Premium Tier across major backend languages.
           </p>
         </div>
 
@@ -481,7 +481,7 @@ export function ApiCodeExamples() {
                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
-            Free OSS Core
+            Free Tier
           </button>
           <button
             onClick={() => setTier("paid")}
@@ -491,7 +491,7 @@ export function ApiCodeExamples() {
                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
-            Paid Cloud API
+            Premium Tier
           </button>
         </div>
       </div>

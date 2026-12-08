@@ -473,10 +473,10 @@ export default function App() {
 
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 text-slate-300">
-                OSS Core: <strong className="text-emerald-300">2 sources (MIT)</strong>
+                Free Tier: <strong className="text-emerald-300">2 sources (Open)</strong>
               </span>
               <span className="text-xs px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 text-slate-300">
-                Cloud Tier: <strong className="text-amber-300">9 sources + History</strong>
+                Premium: <strong className="text-amber-300">9 sources + History</strong>
               </span>
               <button
                 onClick={() => setDarkMode((d) => !d)}
@@ -596,7 +596,7 @@ export default function App() {
                                     : "bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
                                 }`}
                               >
-                                {item.tier === "oss" ? "OSS Core + Paid" : "Paid Cloud"}
+                                {item.tier === "oss" ? "Free + Premium" : "Premium"}
                               </span>
                               <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                                 {item.methodology === "calculated"
@@ -724,7 +724,7 @@ export default function App() {
                   >
                     {comparisons.map((c) => (
                       <option key={c.source} value={c.source}>
-                        {c.committeeName} ({c.tier === "oss" ? "OSS Free" : "Paid Cloud"})
+                        {c.committeeName} ({c.tier === "oss" ? "Free Tier" : "Premium"})
                       </option>
                     ))}
                   </select>
@@ -1119,7 +1119,7 @@ export default function App() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="bg-white dark:bg-slate-900 rounded-xl border border-emerald-200 dark:border-emerald-900/60 p-5 shadow-xs">
                 <span className="text-xs font-semibold uppercase px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
-                  Open-Source Core (MIT)
+                  Free Tier (Open Source · MIT)
                 </span>
                 <h3 className="text-base font-bold mt-2">/api/oss/v1/*</h3>
                 <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
@@ -1133,7 +1133,7 @@ export default function App() {
               </div>
               <div className="bg-white dark:bg-slate-900 rounded-xl border border-amber-200 dark:border-amber-900/60 p-5 shadow-xs">
                 <span className="text-xs font-semibold uppercase px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
-                  Closed-Source Cloud API (Metered)
+                  Premium Tier (Metered)
                 </span>
                 <h3 className="text-base font-bold mt-2">/api/v1/*</h3>
                 <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
@@ -1160,7 +1160,7 @@ export default function App() {
                   </p>
                 </div>
                 <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 self-start">
-                  9 live sources (2 OSS + 7 Cloud)
+                  9 live sources (2 Free + 7 Premium)
                 </span>
               </div>
 
@@ -1278,7 +1278,7 @@ export default function App() {
                                 : "bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300"
                             }`}
                           >
-                            {src.tier === "oss" ? "Free OSS" : "Paid Cloud"}
+                            {src.tier === "oss" ? "Free Tier" : "Premium"}
                           </span>
                         </td>
                         <td className="py-2.5 text-xs text-slate-600 dark:text-slate-400">
@@ -1303,10 +1303,10 @@ export default function App() {
                   onChange={(e) => setPlayEndpoint(e.target.value as typeof playEndpoint)}
                   className={inputCls}
                 >
-                  <option value="oss-current">OSS: GET /api/oss/v1/current</option>
-                  <option value="cloud-compare">Paid: GET /api/v1/live/compare</option>
-                  <option value="cloud-history">Paid: GET /api/v1/history/months</option>
-                  <option value="cloud-convert">Paid: GET /api/v1/history/convert</option>
+                  <option value="oss-current">Free: GET /api/oss/v1/current</option>
+                  <option value="cloud-compare">Premium: GET /api/v1/live/compare</option>
+                  <option value="cloud-history">Premium: GET /api/v1/history/months</option>
+                  <option value="cloud-convert">Premium: GET /api/v1/history/convert</option>
                 </select>
 
                 {playEndpoint !== "cloud-compare" && (
