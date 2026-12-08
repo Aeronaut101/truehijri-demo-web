@@ -31,8 +31,8 @@ function getSnippet(
         return {
           title,
           subtitle,
-          code: `// Free OSS Core — Node.js 20+ / TypeScript (no API key required)
-interface HilalResponse {
+          code: `// TrueHijri Free OSS Core — Node.js 20+ / TypeScript (no API key required)
+interface TrueHijriResponse {
   committeeName: string;
   hijriDate: { formatted: string; year: number; month: number; day: number } | null;
   fallbackUsed: boolean;
@@ -42,7 +42,7 @@ interface HilalResponse {
 const res = await fetch(
   "${url}"
 );
-const data = (await res.json()) as HilalResponse;
+const data = (await res.json()) as TrueHijriResponse;
 
 if (!data.hijriDate) {
   console.log("Pending 29th-night sighting (no silent fallback)");
@@ -83,7 +83,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
-public class HilalFreeExample {
+public class TrueHijriFreeExample {
   public static void main(String[] args) throws Exception {
     HttpClient client = HttpClient.newHttpClient();
     HttpRequest request = HttpRequest.newBuilder()
@@ -158,7 +158,7 @@ curl -s "${url}" | jq '{committee: .committeeName, hijri: .hijriDate.formatted, 
           code: `// Paid Cloud API — Compare all 9 regional committees
 const res = await fetch("${url}", {
   headers: {
-    "X-API-Key": process.env.HILAL_API_KEY ?? "hl_demo_buildgood_2026",
+    "X-API-Key": process.env.TRUEHIJRI_API_KEY ?? "hl_demo_buildgood_2026",
   },
 });
 const { comparisons } = await res.json();
@@ -180,7 +180,7 @@ import requests
 resp = requests.get(
     "${baseUrl}/api/v1/live/compare",
     params={"date": "2026-12-07"},
-    headers={"X-API-Key": os.getenv("HILAL_API_KEY", "hl_demo_buildgood_2026")},
+    headers={"X-API-Key": os.getenv("TRUEHIJRI_API_KEY", "hl_demo_buildgood_2026")},
     timeout=10,
 )
 resp.raise_for_status()
@@ -199,9 +199,9 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
-public class HilalCloudCompare {
+public class TrueHijriCloudCompare {
   public static void main(String[] args) throws Exception {
-    String apiKey = System.getenv().getOrDefault("HILAL_API_KEY", "hl_demo_buildgood_2026");
+    String apiKey = System.getenv().getOrDefault("TRUEHIJRI_API_KEY", "hl_demo_buildgood_2026");
     HttpClient client = HttpClient.newHttpClient();
     HttpRequest request = HttpRequest.newBuilder()
         .uri(URI.create("${url}"))
@@ -229,7 +229,7 @@ import (
 )
 
 func main() {
-	apiKey := os.Getenv("HILAL_API_KEY")
+	apiKey := os.Getenv("TRUEHIJRI_API_KEY")
 	if apiKey == "" {
 		apiKey = "hl_demo_buildgood_2026"
 	}
@@ -256,7 +256,7 @@ using System.Net.Http;
 using var client = new HttpClient();
 client.DefaultRequestHeaders.Add(
     "X-API-Key",
-    Environment.GetEnvironmentVariable("HILAL_API_KEY") ?? "hl_demo_buildgood_2026"
+    Environment.GetEnvironmentVariable("TRUEHIJRI_API_KEY") ?? "hl_demo_buildgood_2026"
 );
 var json = await client.GetStringAsync("${url}");
 Console.WriteLine(json);`,
@@ -289,7 +289,7 @@ const res = await fetch("${url}", {
   method: "POST",
   headers: {
     "Content-Type": "application/json",
-    "X-API-Key": process.env.HILAL_API_KEY ?? "hl_demo_buildgood_2026",
+    "X-API-Key": process.env.TRUEHIJRI_API_KEY ?? "hl_demo_buildgood_2026",
   },
   body: JSON.stringify({
     source: "pakistan-ruet",
@@ -322,7 +322,7 @@ payload = {
 
 resp = requests.post(
     "${url}",
-    headers={"X-API-Key": os.getenv("HILAL_API_KEY", "hl_demo_buildgood_2026")},
+    headers={"X-API-Key": os.getenv("TRUEHIJRI_API_KEY", "hl_demo_buildgood_2026")},
     json=payload,
     timeout=15,
 )
@@ -339,7 +339,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
-public class HilalBatchConvert {
+public class TrueHijriBatchConvert {
   public static void main(String[] args) throws Exception {
     String body = """
       {
@@ -449,7 +449,7 @@ export function ApiCodeExamples() {
   const [copied, setCopied] = useState(false);
 
   const baseUrl =
-    typeof window !== "undefined" ? window.location.origin : "https://api.hilalsighting.dev";
+    typeof window !== "undefined" ? window.location.origin : "https://api.truehijri.dev";
   const snippet = getSnippet(baseUrl, tier, paidUseCase, lang);
 
   const handleCopy = () => {
@@ -467,7 +467,7 @@ export function ApiCodeExamples() {
             Quickstart &amp; Multi-Language SDK Examples
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Drop-in client examples for both the Free Open-Source Core and Paid Cloud API across major backend languages.
+            Drop-in TrueHijri client examples for both the Free Open-Source Core and Paid Cloud API across major backend languages.
           </p>
         </div>
 

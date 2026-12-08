@@ -160,7 +160,9 @@ const DEFAULT_BATCH_ROWS: BatchRow[] = [
 export default function App() {
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
-    const saved = window.localStorage.getItem("hilal-theme");
+    const saved =
+      window.localStorage.getItem("truehijri-theme") ??
+      window.localStorage.getItem("hilal-theme");
     if (saved === "dark") return true;
     if (saved === "light") return false;
     return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
@@ -168,7 +170,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode);
-    window.localStorage.setItem("hilal-theme", darkMode ? "dark" : "light");
+    window.localStorage.setItem("truehijri-theme", darkMode ? "dark" : "light");
   }, [darkMode]);
 
   const [activeTab, setActiveTab] = useState<TabKey>("explorer");
@@ -407,12 +409,12 @@ export default function App() {
   };
 
   const widgetData = comparisons.find((c) => c.source === widgetSource) ?? comparisons[0];
-  const widgetSnippet = `<div id="hilal-widget" data-source="${widgetSource}" data-theme="${widgetTheme}"></div>
+  const widgetSnippet = `<div id="truehijri-widget" data-source="${widgetSource}" data-theme="${widgetTheme}"></div>
 <script>
   fetch("${window.location.origin}/api/${widgetSource === "chicago-hilal" || widgetSource === "umm-al-qura" ? "oss/v1/current" : "v1/history/convert"}?source=${widgetSource}&includeCalculatedReference=${widgetShowCalc}")
     .then(r => r.json())
     .then(d => {
-      document.getElementById("hilal-widget").innerText =
+      document.getElementById("truehijri-widget").innerText =
         d.hijriDate ? d.hijriDate.formatted + " (" + d.committeeName + ")" : "Pending 29th-night sighting";
     });
 </script>`;
@@ -441,14 +443,14 @@ export default function App() {
               <div>
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
-                    Hilal Sighting API
+                    TrueHijri
                   </h1>
                   <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                    BuildGood Hackathon MVP
+                    Sunnah Moon-Sighting API
                   </span>
                 </div>
                 <p className="text-sm text-slate-300 mt-1 max-w-2xl">
-                  Automatic sunnah moon-sighting Hijri dates directly from regional committees — zero manual day offsets, zero silent fallbacks.
+                  Other Hijri services rely on calculated tables. TrueHijri follows the Sunnah moonsighting method directly from regional committees — zero manual day offsets, zero silent fallbacks.
                 </p>
               </div>
             </div>
