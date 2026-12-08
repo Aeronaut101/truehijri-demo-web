@@ -509,7 +509,7 @@ export default function App() {
                 Free Tier: <strong className="text-emerald-300">2 sources (Open)</strong>
               </span>
               <span className="text-xs px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 text-slate-300">
-                Premium: <strong className="text-amber-300">13 sources + History</strong>
+                Premium: <strong className="text-amber-300">16 sources + History</strong>
               </span>
               <button
                 onClick={() => {
@@ -1183,7 +1183,7 @@ export default function App() {
                 </span>
                 <h3 className="text-base font-bold mt-2">/api/v1/*</h3>
                 <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-                  PostgreSQL-backed tier with 13 regional committees across 5 continents (including Africa &amp; Europe), 2–3 years of archived history, batch business conversion, API keys, and audit-logged overrides.
+                  PostgreSQL-backed tier with 16 regional committees across 5 continents (North America, Europe, Africa, Middle East, Asia-Pacific), 2–3 years of archived history, batch business conversion, API keys, and audit-logged overrides.
                 </p>
                 <ul className="text-xs font-mono text-slate-700 dark:text-slate-300 mt-3 space-y-1.5">
                   <li>GET /api/v1/live/compare?date=2026-12-07</li>
@@ -1206,7 +1206,7 @@ export default function App() {
                   </p>
                 </div>
                 <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 self-start">
-                  13 live sources (2 Free + 11 Premium)
+                  16 live sources (2 Free + 14 Premium)
                 </span>
               </div>
 
@@ -1308,11 +1308,32 @@ export default function App() {
                         method: "Rukyat / European criteria",
                       },
                       {
-                        slug: "spain-cie",
-                        name: "Comisión Islámica de España (CIE)",
-                        region: "Spain (Europe)",
+                        slug: "chc-usa",
+                        name: "Central Hilal Committee of North America",
+                        region: "United States",
                         tier: "paid",
-                        method: "Official Spanish communiqués (major months)",
+                        method: "Sunnah physical sighting",
+                      },
+                      {
+                        slug: "egypt-darifta",
+                        name: "Dar al-Ifta al-Misriyyah",
+                        region: "Egypt (Africa)",
+                        tier: "paid",
+                        method: "Sunnah physical sighting",
+                      },
+                      {
+                        slug: "jordan-aliftaa",
+                        name: "General Iftaa Department",
+                        region: "Jordan (Middle East)",
+                        tier: "paid",
+                        method: "Sunnah physical sighting",
+                      },
+                      {
+                        slug: "malaysia-jakim",
+                        name: "JAKIM e-Solat Official Calendar",
+                        region: "Malaysia (SE Asia)",
+                        tier: "paid",
+                        method: "Rukyatul Hilal + MABIMS",
                       },
                     ].map((src) => (
                       <tr key={src.slug} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">

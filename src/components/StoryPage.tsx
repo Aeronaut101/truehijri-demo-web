@@ -367,8 +367,8 @@ export function StoryPage({ onLaunchApp }: StoryPageProps) {
               {[
                 {
                   icon: Globe,
-                  title: "13 Official Regional Sources",
-                  desc: "North America (Chicago, Toronto), Europe (UK New Crescent & Wifaqul Ulama, Germany ZMD, Spain CIE), Africa (Morocco Habous, South Africa Wifaqul Ulama), Middle East (Palestine Dar al-Ifta, Umm al-Qura), and Asia-Pacific (Pakistan MORA, Indonesia Kemenag/MABIMS, Australia).",
+                  title: "16 Official Regional Sources",
+                  desc: "North America (Chicago, CHC USA, Toronto), Europe (UK New Crescent & Wifaqul Ulama, Germany ZMD), Africa (Morocco Habous, Egypt Dar al-Ifta, South Africa Wifaqul Ulama), Middle East (Palestine Dar al-Ifta, Jordan Iftaa, Umm al-Qura), and Asia-Pacific (Pakistan MORA, Malaysia JAKIM, Indonesia Kemenag/MABIMS, Australia).",
                 },
                 {
                   icon: ShieldCheck,
@@ -467,7 +467,7 @@ export function StoryPage({ onLaunchApp }: StoryPageProps) {
                   </p>
                   <ul className="space-y-2.5 text-sm text-slate-200">
                     {[
-                      "All 13 regional committees across 5 continents (North America, Europe, Africa, Middle East, Asia-Pacific)",
+                      "All 16 regional committees across 5 continents (North America, Europe, Africa, Middle East, Asia-Pacific)",
                       "Multi-committee live comparison & divergence tracking",
                       "2–3 years of verified PostgreSQL sighting history",
                       "Batch Gregorian ↔ Hijri business ledger conversion (up to 500 records/call)",
@@ -485,7 +485,7 @@ export function StoryPage({ onLaunchApp }: StoryPageProps) {
                   onClick={() => onLaunchApp("explorer")}
                   className="w-full py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm transition cursor-pointer"
                 >
-                  Explore All 13 Committees Live
+                  Explore All 16 Committees Live
                 </button>
               </div>
             </div>
@@ -499,7 +499,7 @@ export function StoryPage({ onLaunchApp }: StoryPageProps) {
               Ready to see TrueHijri in action?
             </h2>
             <p className="text-sm sm:text-base text-slate-300 max-w-xl mx-auto">
-              Compare all 13 live moonsighting committees side by side, test the embeddable widget, backfill a business ledger, or run live API requests in 6 languages.
+              Compare all 16 live moonsighting committees side by side, test the embeddable widget, backfill a business ledger, or run live API requests in 6 languages.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button

@@ -12,7 +12,7 @@ Other Hijri services rely on calculated tables and force users to manually adjus
 
 ## Features
 
-- **Multi-Committee Explorer:** Side-by-side live comparison across **13 regional committees** (Chicago, Toronto, UK New Crescent Society, UK Wifaqul Ulama, Palestine Dar al-Ifta, Pakistan MORA Ruet-e-Hilal, Indonesia Kemenag/MABIMS, Australia, and Saudi Umm al-Qura reference), highlighting live `-1d` / `-2d` divergences.
+- **Multi-Committee Explorer:** Side-by-side live comparison across **16 regional committees** (Chicago, Toronto, UK New Crescent Society, UK Wifaqul Ulama, Palestine Dar al-Ifta, Pakistan MORA Ruet-e-Hilal, Indonesia Kemenag/MABIMS, Australia, and Saudi Umm al-Qura reference), highlighting live `-1d` / `-2d` divergences.
 - **Embeddable Hijri Widget Builder:** Copy-paste zero-offset widget snippet with light & dark themes.
 - **Business Historical Converter & Usage Meter:** Batch-convert invoices, payroll, and zakat ledgers against multi-year verified sighting archives with simulated per-query metering.
 - **Google-SDK-Style Multi-Language Docs & Live Playground:** Ready-to-copy snippets for **TypeScript, Python, Java, Go, C#, and cURL** across both Free OSS Core and Premium API tiers.
@@ -41,7 +41,10 @@ Pass any exact slug below as `?source=<slug>` (GET) or `"source": "<slug>"` (POS
 | `morocco-habous` | Ministry of Habous & Islamic Affairs | Morocco (Africa) | Premium |
 | `south-africa-wifaq` | Wifaqul Ulama South Africa | South Africa (Africa) | Premium |
 | `germany-zmd` | Zentralrat der Muslime (islam.de) | Germany / Central Europe | Premium |
-| `spain-cie` | Comisión Islámica de España (CIE) | Spain (Europe) | Premium |
+| `chc-usa` | Central Hilal Committee of North America | United States | Premium |
+| `egypt-darifta` | Dar al-Ifta al-Misriyyah | Egypt (Africa) | Premium |
+| `jordan-aliftaa` | General Iftaa Department | Jordan (Middle East) | Premium |
+| `malaysia-jakim` | JAKIM e-Solat Official Calendar | Malaysia (SE Asia) | Premium |
 
 ## Developer Documentation
 
