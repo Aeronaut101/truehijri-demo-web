@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="public/truehijri-logo.svg" width="72" height="72" alt="TrueHijri Logo" />
+</p>
+
 # TrueHijri Demo Web App (MIT)
 
 Interactive web app showcasing **TrueHijri** — the Sunnah moon-sighting Hijri calendar API.

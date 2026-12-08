@@ -436,10 +436,12 @@ export default function App() {
       <header className="bg-slate-950 dark:bg-slate-900/95 text-white border-b border-emerald-900/40 dark:border-slate-800">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center shrink-0">
-                <Moon className="w-6 h-6 text-emerald-300" />
-              </div>
+            <div className="flex items-start gap-3.5">
+              <img
+                src="/truehijri-logo.svg"
+                alt="TrueHijri optical crescent logo"
+                className="w-12 h-12 rounded-xl shadow-md ring-1 ring-emerald-400/30 shrink-0"
+              />
               <div>
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
