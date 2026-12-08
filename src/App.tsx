@@ -273,6 +273,7 @@ export default function App() {
   const [comparisons, setComparisons] = useState<ComparisonItem[]>([]);
   const [loadingCompare, setLoadingCompare] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [locationQuery, setLocationQuery] = useState("");
   const [regionFilter, setRegionFilter] = useState("all");
   const [methodFilter, setMethodFilter] = useState("all");
@@ -356,15 +357,15 @@ export default function App() {
   const [playLoading, setPlayLoading] = useState(false);
 
   // Admin Override state
-  const [adminToken, setAdminToken] = useState("hilal-admin-demo");
-  const [ovSource, setOvSource] = useState("indonesia-bmkg");
+  const [adminToken, setAdminToken] = useState("");
+  const [ovSource, setOvSource] = useState("chicago-hilal");
   const [ovYear, setOvYear] = useState(1448);
   const [ovMonth, setOvMonth] = useState(6);
-  const [ovGregorianStart, setOvGregorianStart] = useState("2026-11-12");
+  const [ovGregorianStart, setOvGregorianStart] = useState("");
   const [ovStatus, setOvStatus] = useState<"sighted" | "not_sighted_30_days">("sighted");
-  const [ovLocation, setOvLocation] = useState("Jakarta / Kemenag RI Sidang Isbat");
-  const [ovEvidenceUrl, setOvEvidenceUrl] = useState("https://bimasislam.kemenag.go.id");
-  const [ovActor, setOvActor] = useState("committee-verifier");
+  const [ovLocation, setOvLocation] = useState("");
+  const [ovEvidenceUrl, setOvEvidenceUrl] = useState("");
+  const [ovActor, setOvActor] = useState("");
   const [ovReason, setOvReason] = useState("");
   const [ovSubmitting, setOvSubmitting] = useState(false);
   const [ovFeedback, setOvFeedback] = useState<{ ok: boolean; text: string } | null>(null);
@@ -439,12 +440,20 @@ export default function App() {
 
   const handleSyncAll = async () => {
     setSyncing(true);
+    setSyncNotice(null);
     try {
-      await fetch("/api/v1/scheduler/sync", {
+      const res = await fetch("/api/v1/scheduler/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
       });
+      if (res.status === 429) {
+        const data = await res.json().catch(() => ({}));
+        setSyncNotice(
+          data.error || "Live sync is on a 5-minute cooldown to protect committee websites.",
+        );
+        return;
+      }
       await loadComparisons();
     } finally {
       setSyncing(false);
@@ -720,14 +729,19 @@ export default function App() {
                 </label>
               </div>
 
-              <button
-                onClick={handleSyncAll}
-                disabled={syncing}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white text-sm font-medium hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
-              >
-                <RefreshCw className={`w-4 h-4 ${syncing ? "animate-spin" : ""}`} />
-                {syncing ? "Syncing Live Adapters..." : "Sync Live Adapters"}
-              </button>
+              <div className="flex flex-col items-end gap-1">
+                <button
+                  onClick={handleSyncAll}
+                  disabled={syncing}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white text-sm font-medium hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
+                >
+                  <RefreshCw className={`w-4 h-4 ${syncing ? "animate-spin" : ""}`} />
+                  {syncing ? "Syncing Live Adapters..." : "Sync Live Adapters"}
+                </button>
+                {syncNotice && (
+                  <p className="text-xs text-amber-700 dark:text-amber-300">{syncNotice}</p>
+                )}
+              </div>
             </div>
 
             {/* Location Search + Sighting Method & Horizon Filter Chips */}
@@ -1813,7 +1827,7 @@ export default function App() {
                     type="password"
                     value={adminToken}
                     onChange={(e) => setAdminToken(e.target.value)}
-                    placeholder="Bearer token (demo: hilal-admin-demo)"
+                    placeholder="Enter server ADMIN_TOKEN secret"
                     required
                     className={`w-full font-mono ${inputCls}`}
                   />
@@ -1936,7 +1950,7 @@ export default function App() {
 
                 <div className="md:col-span-2 flex items-center justify-between gap-4 pt-2">
                   <div className="text-xs text-slate-500 dark:text-slate-400">
-                    Demo admin token: <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">hilal-admin-demo</code>
+                    Requires server <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">ADMIN_TOKEN</code> secret (fail-closed when unset).
                   </div>
                   <button
                     type="submit"
