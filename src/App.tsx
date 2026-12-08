@@ -1699,6 +1699,11 @@ export default function App() {
           </div>
         )}
       </main>
+
+      <footer className="max-w-6xl mx-auto px-4 sm:px-6 py-8 mt-8 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <span>© 2026 Ali Azfar · TrueHijri</span>
+        <span>Open-source core licensed under MIT · Premium Cloud API &amp; regional adapters all rights reserved</span>
+      </footer>
     </div>
   );
 }

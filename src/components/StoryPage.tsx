@@ -524,6 +524,10 @@ export function StoryPage({ onLaunchApp }: StoryPageProps) {
               </a>
             </div>
           </div>
+
+          <footer className="pt-8 pb-4 text-center text-xs text-slate-400">
+            © 2026 Ali Azfar · TrueHijri. Open-source core licensed under MIT; Premium Cloud API &amp; regional adapters all rights reserved.
+          </footer>
         </section>
       </main>
     </div>
