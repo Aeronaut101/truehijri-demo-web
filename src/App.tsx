@@ -34,7 +34,10 @@ interface HijriDate {
 interface ComparisonItem {
   source: string;
   committeeName: string;
-  methodology: string;
+  methodology: "physical_sighting" | "rukyat_criteria" | "calculated" | string;
+  sightingScope?: string;
+  opticalAidPolicy?: string;
+  criteriaSummary?: string;
   timezone: string;
   region: string;
   tier: "oss" | "paid";
@@ -157,6 +160,40 @@ const DEFAULT_BATCH_ROWS: BatchRow[] = [
   { id: "EID-2025-0331", label: "Eid al-Fitr 1446 Holiday Ledger", gregorianDate: "2025-03-31" },
   { id: "RAM-2025-0301", label: "Ramadan 1446 Opening Entry", gregorianDate: "2025-03-01" },
 ];
+
+const SCOPE_LABELS: Record<string, string> = {
+  local: "Local Horizon",
+  national: "National Sighting",
+  continental: "Continental Matla",
+  regional_mou: "Local + Morocco MOU",
+  regional_shared: "Regional Shared",
+  regional_criteria: "MABIMS Regional",
+  global: "Global Sighting",
+  calculated_local: "Makkah Calculation",
+  calculated_global: "KRM / ECFR Calc",
+};
+
+const OPTICAL_LABELS: Record<string, string> = {
+  naked_eye_only: "Naked Eye",
+  optical_aid_allowed: "Optical Aid OK",
+  astronomical_threshold: "≥3° Alt · ≥6.4° Elong",
+  calculated: "Astronomical Calc",
+};
+
+const METHODOLOGY_META: Record<string, { label: string; cls: string }> = {
+  physical_sighting: {
+    label: "Physical Sighting",
+    cls: "bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70",
+  },
+  rukyat_criteria: {
+    label: "Rukyat + MABIMS",
+    cls: "bg-sky-50 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/70",
+  },
+  calculated: {
+    label: "Calculated",
+    cls: "bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70",
+  },
+};
 
 export default function App() {
   const [darkMode, setDarkMode] = useState<boolean>(() => {
@@ -644,11 +681,29 @@ export default function App() {
                               >
                                 {item.tier === "oss" ? "Free + Premium" : "Premium"}
                               </span>
-                              <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                                {item.methodology === "calculated"
-                                  ? "Calculated Baseline"
-                                  : "Physical Sighting"}
+                              <span
+                                className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
+                                  (METHODOLOGY_META[item.methodology] ?? METHODOLOGY_META.physical_sighting).cls
+                                }`}
+                              >
+                                {(METHODOLOGY_META[item.methodology] ?? METHODOLOGY_META.physical_sighting).label}
                               </span>
+                              {item.sightingScope && (
+                                <span
+                                  title={item.criteriaSummary}
+                                  className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/70"
+                                >
+                                  {SCOPE_LABELS[item.sightingScope] ?? item.sightingScope}
+                                </span>
+                              )}
+                              {item.opticalAidPolicy && (
+                                <span
+                                  title={item.criteriaSummary}
+                                  className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                                >
+                                  {OPTICAL_LABELS[item.opticalAidPolicy] ?? item.opticalAidPolicy}
+                                </span>
+                              )}
                             </div>
                             <h3 className="font-semibold text-slate-900 dark:text-white mt-2 leading-snug">
                               {item.committeeName}
@@ -656,6 +711,11 @@ export default function App() {
                             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                               {item.timezone} · {item.monthsArchived} verified months archived
                             </p>
+                            {item.criteriaSummary && (
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                                {item.criteriaSummary}
+                              </p>
+                            )}
                           </div>
                         </div>
 
@@ -1228,112 +1288,112 @@ export default function App() {
                         name: "Chicago Hilal Committee",
                         region: "North America (US)",
                         tier: "oss",
-                        method: "Sunnah physical sighting",
+                        method: "Physical · Continental Matla (Americas) · Naked eye",
                       },
                       {
                         slug: "umm-al-qura",
                         name: "Umm al-Qura (Reference Baseline)",
                         region: "Saudi Arabia",
                         tier: "oss",
-                        method: "Calculated reference",
+                        method: "Calculated · Makkah meridian baseline",
                       },
                       {
                         slug: "toronto-hilal",
                         name: "Hilal Committee of Metropolitan Toronto",
                         region: "Canada",
                         tier: "paid",
-                        method: "Sunnah physical sighting",
+                        method: "Physical · Continental (N. America) · Naked eye",
                       },
                       {
                         slug: "new-crescent-uk",
                         name: "New Crescent Society",
                         region: "United Kingdom",
                         tier: "paid",
-                        method: "Sunnah local sighting",
+                        method: "Physical · Local UK horizon only · Naked eye",
                       },
                       {
                         slug: "wifaqul-ulama-uk",
                         name: "Wifaqul Ulama UK",
                         region: "United Kingdom",
                         tier: "paid",
-                        method: "Sunnah sighting (UK & regional)",
+                        method: "Physical · UK local + Morocco MOU · Naked eye",
                       },
                       {
                         slug: "moonsighting-australia",
                         name: "Moonsighting Australia",
                         region: "Australia",
                         tier: "paid",
-                        method: "Sunnah physical sighting",
+                        method: "Physical · National (Australia) · Optical aid OK",
                       },
                       {
                         slug: "indonesia-bmkg",
                         name: "Kemenag RI / BMKG (MABIMS)",
                         region: "Indonesia / SE Asia",
                         tier: "paid",
-                        method: "Rukyatul Hilal + MABIMS",
+                        method: "Rukyat + MABIMS criteria (≥3° alt, ≥6.4° elong)",
                       },
                       {
                         slug: "pakistan-ruet",
                         name: "Central Ruet-e-Hilal Committee (MORA)",
                         region: "Pakistan",
                         tier: "paid",
-                        method: "Sunnah physical sighting",
+                        method: "Physical · National (Zonal/Central) · Optical aid OK",
                       },
                       {
                         slug: "palestine-darifta",
                         name: "Dar al-Ifta al-Filastiniyah",
                         region: "Palestine / Jerusalem",
                         tier: "paid",
-                        method: "Sunnah physical sighting",
+                        method: "Physical · Regional shared (Levant) · Naked eye",
                       },
                       {
                         slug: "morocco-habous",
                         name: "Ministry of Habous & Islamic Affairs",
                         region: "Morocco (Africa)",
                         tier: "paid",
-                        method: "Sunnah naked-eye sighting",
+                        method: "Physical · National (270+ sites) · Naked eye",
                       },
                       {
                         slug: "south-africa-wifaq",
                         name: "Wifaqul Ulama South Africa",
                         region: "South Africa (Africa)",
                         tier: "paid",
-                        method: "Sunnah physical sighting",
+                        method: "Physical · National (South Africa) · Naked eye",
                       },
                       {
                         slug: "germany-zmd",
                         name: "Zentralrat der Muslime (islam.de)",
                         region: "Germany / Central Europe",
                         tier: "paid",
-                        method: "Rukyat / European criteria",
+                        method: "Calculated · KRM / ECFR European standard",
                       },
                       {
                         slug: "chc-usa",
                         name: "Central Hilal Committee of North America",
                         region: "United States",
                         tier: "paid",
-                        method: "Sunnah physical sighting",
+                        method: "Physical · National (USA) · Naked eye",
                       },
                       {
                         slug: "egypt-darifta",
                         name: "Dar al-Ifta al-Misriyyah",
                         region: "Egypt (Africa)",
                         tier: "paid",
-                        method: "Sunnah physical sighting",
+                        method: "Physical · National + NRIAG check · Optical aid OK",
                       },
                       {
                         slug: "jordan-aliftaa",
                         name: "General Iftaa Department",
                         region: "Jordan (Middle East)",
                         tier: "paid",
-                        method: "Sunnah physical sighting",
+                        method: "Physical · National (Jordan) · Optical aid OK",
                       },
                       {
                         slug: "malaysia-jakim",
                         name: "JAKIM e-Solat Official Calendar",
                         region: "Malaysia (SE Asia)",
                         tier: "paid",
-                        method: "Rukyatul Hilal + MABIMS",
+                        method: "Rukyat + MABIMS criteria (≥3° alt, ≥6.4° elong)",
                       },
                     ].map((src) => (
                       <tr key={src.slug} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
