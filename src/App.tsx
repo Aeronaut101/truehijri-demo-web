@@ -1357,9 +1357,62 @@ export default function App() {
                     Correct or enter an official committee announcement when an upstream site changes format or is delayed. Every change is protected by a Bearer token and logged immutably.
                   </p>
                 </div>
-                <span className="text-xs font-mono px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                  POST /api/v1/admin/override
-                </span>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setOvFeedback(null);
+                      const res = await fetch("/api/v1/admin/export?format=json", {
+                        headers: { Authorization: `Bearer ${adminToken}` },
+                      });
+                      if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        setOvFeedback({
+                          ok: false,
+                          text: err.error || `Export failed (HTTP ${res.status})`,
+                        });
+                        return;
+                      }
+                      const blob = await res.blob();
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = `truehijri-archive-${new Date().toISOString().slice(0, 10)}.json`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                    className="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                  >
+                    Export JSON Backup
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setOvFeedback(null);
+                      const res = await fetch("/api/v1/admin/export?format=csv", {
+                        headers: { Authorization: `Bearer ${adminToken}` },
+                      });
+                      if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        setOvFeedback({
+                          ok: false,
+                          text: err.error || `Export failed (HTTP ${res.status})`,
+                        });
+                        return;
+                      }
+                      const blob = await res.blob();
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = `truehijri-archive-${new Date().toISOString().slice(0, 10)}.csv`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                    className="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                  >
+                    Export CSV
+                  </button>
+                </div>
               </div>
 
               <form onSubmit={handleAdminOverride} className="grid grid-cols-1 md:grid-cols-2 gap-4">
