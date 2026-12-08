@@ -175,12 +175,20 @@ export default function App() {
   }, [darkMode]);
 
   const [showStory, setShowStory] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
+    if (typeof window === "undefined") return true;
     const params = new URLSearchParams(window.location.search);
-    return (
-      window.location.pathname.startsWith("/story") ||
-      params.get("view") === "story"
-    );
+    const path = window.location.pathname;
+    const host = window.location.hostname;
+    if (
+      params.has("tab") ||
+      path.startsWith("/app") ||
+      path.startsWith("/docs") ||
+      host.startsWith("developers.") ||
+      host.startsWith("docs.")
+    ) {
+      return false;
+    }
+    return true;
   });
 
   const [activeTab, setActiveTab] = useState<TabKey>(() => {
@@ -461,7 +469,7 @@ export default function App() {
           if (tab) setActiveTab(tab);
           setShowStory(false);
           if (typeof window !== "undefined") {
-            window.history.replaceState({}, "", tab === "docs" ? "/docs" : "/");
+            window.history.replaceState({}, "", tab === "docs" ? "/docs" : "/app");
             window.scrollTo({ top: 0, behavior: "smooth" });
           }
         }}
@@ -507,7 +515,7 @@ export default function App() {
                 onClick={() => {
                   setShowStory(true);
                   if (typeof window !== "undefined") {
-                    window.history.replaceState({}, "", "/story");
+                    window.history.replaceState({}, "", "/");
                     window.scrollTo({ top: 0 });
                   }
                 }}
