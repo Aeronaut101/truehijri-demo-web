@@ -146,16 +146,16 @@ curl -s "${url}" | jq '{committee: .committeeName, hijri: .hijriDate.formatted, 
   // PAID CLOUD TIER
   if (paidUseCase === "compare") {
     const url = `${baseUrl}/api/v1/live/compare?date=2026-12-07`;
-    const title = "Premium Tier — Multi-Committee Live Comparison (9 Committees)";
+    const title = "Premium Tier — Multi-Committee Live Comparison (13 Committees)";
     const subtitle =
-      "Pass your X-API-Key header to compare all 9 committees (US, Canada, UK, Palestine, Pakistan, Indonesia, Australia, Saudi baseline) with divergence vs. Umm al-Qura.";
+      "Pass your X-API-Key header to compare all 13 committees (US, Canada, UK, Palestine, Pakistan, Indonesia, Australia, Saudi baseline) with divergence vs. Umm al-Qura.";
 
     switch (lang) {
       case "typescript":
         return {
           title,
           subtitle,
-          code: `// Premium Tier — Compare all 9 regional committees
+          code: `// Premium Tier — Compare all 13 regional committees
 const res = await fetch("${url}", {
   headers: {
     "X-API-Key": process.env.TRUEHIJRI_API_KEY ?? "hl_demo_buildgood_2026",
@@ -173,7 +173,7 @@ for (const c of comparisons) {
         return {
           title,
           subtitle,
-          code: `# Premium Tier — Compare all 9 regional committees
+          code: `# Premium Tier — Compare all 13 regional committees
 import os
 import requests
 
@@ -265,7 +265,7 @@ Console.WriteLine(json);`,
         return {
           title,
           subtitle,
-          code: `# Premium Tier — Compare all 9 committees
+          code: `# Premium Tier — Compare all 13 committees
 curl -s "${url}" \\
   -H "X-API-Key: hl_demo_buildgood_2026" \\
   | jq '.comparisons[] | {source, hijri: .hijriDate.formatted, diffVsUQ: .calculatedReference.dayDifference}'`,
@@ -510,7 +510,7 @@ export function ApiCodeExamples() {
                 : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
             }`}
           >
-            Compare All 9 Committees (GET)
+            Compare All 13 Committees (GET)
           </button>
           <button
             onClick={() => setPaidUseCase("batch")}

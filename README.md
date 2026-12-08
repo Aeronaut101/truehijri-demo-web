@@ -12,10 +12,10 @@ Other Hijri services rely on calculated tables and force users to manually adjus
 
 ## Features
 
-- **Multi-Committee Explorer:** Side-by-side live comparison across **9 regional committees** (Chicago, Toronto, UK New Crescent Society, UK Wifaqul Ulama, Palestine Dar al-Ifta, Pakistan MORA Ruet-e-Hilal, Indonesia Kemenag/MABIMS, Australia, and Saudi Umm al-Qura reference), highlighting live `-1d` / `-2d` divergences.
+- **Multi-Committee Explorer:** Side-by-side live comparison across **13 regional committees** (Chicago, Toronto, UK New Crescent Society, UK Wifaqul Ulama, Palestine Dar al-Ifta, Pakistan MORA Ruet-e-Hilal, Indonesia Kemenag/MABIMS, Australia, and Saudi Umm al-Qura reference), highlighting live `-1d` / `-2d` divergences.
 - **Embeddable Hijri Widget Builder:** Copy-paste zero-offset widget snippet with light & dark themes.
 - **Business Historical Converter & Usage Meter:** Batch-convert invoices, payroll, and zakat ledgers against multi-year verified sighting archives with simulated per-query metering.
-- **Google-SDK-Style Multi-Language Docs & Live Playground:** Ready-to-copy snippets for **TypeScript, Python, Java, Go, C#, and cURL** across both Free OSS Core and Paid Cloud API tiers.
+- **Google-SDK-Style Multi-Language Docs & Live Playground:** Ready-to-copy snippets for **TypeScript, Python, Java, Go, C#, and cURL** across both Free OSS Core and Premium API tiers.
 - **Admin Override & Audit Trail:** Protected manual override workflow with full audit history.
 - **Full Light & Dark Mode.**
 
@@ -31,13 +31,17 @@ Pass any exact slug below as `?source=<slug>` (GET) or `"source": "<slug>"` (POS
 | :--- | :--- | :--- | :--- |
 | `chicago-hilal` | Chicago Hilal Committee | North America (US) | **Free OSS** |
 | `umm-al-qura` | Umm al-Qura (Reference Baseline) | Saudi Arabia | **Free OSS** |
-| `toronto-hilal` | Hilal Committee of Metropolitan Toronto | Canada | Paid Cloud |
-| `new-crescent-uk` | New Crescent Society | United Kingdom | Paid Cloud |
-| `wifaqul-ulama-uk` | Wifaqul Ulama UK | United Kingdom | Paid Cloud |
-| `moonsighting-australia` | Moonsighting Australia | Australia | Paid Cloud |
-| `indonesia-bmkg` | Kemenag RI / BMKG (MABIMS) | Indonesia / SE Asia | Paid Cloud |
-| `pakistan-ruet` | Central Ruet-e-Hilal Committee (MORA) | Pakistan | Paid Cloud |
-| `palestine-darifta` | Dar al-Ifta al-Filastiniyah | Palestine / Jerusalem | Paid Cloud |
+| `toronto-hilal` | Hilal Committee of Metropolitan Toronto | Canada | Premium |
+| `new-crescent-uk` | New Crescent Society | United Kingdom | Premium |
+| `wifaqul-ulama-uk` | Wifaqul Ulama UK | United Kingdom | Premium |
+| `moonsighting-australia` | Moonsighting Australia | Australia | Premium |
+| `indonesia-bmkg` | Kemenag RI / BMKG (MABIMS) | Indonesia / SE Asia | Premium |
+| `pakistan-ruet` | Central Ruet-e-Hilal Committee (MORA) | Pakistan | Premium |
+| `palestine-darifta` | Dar al-Ifta al-Filastiniyah | Palestine / Jerusalem | Premium |
+| `morocco-habous` | Ministry of Habous & Islamic Affairs | Morocco (Africa) | Premium |
+| `south-africa-wifaq` | Wifaqul Ulama South Africa | South Africa (Africa) | Premium |
+| `germany-zmd` | Zentralrat der Muslime (islam.de) | Germany / Central Europe | Premium |
+| `spain-cie` | Comisión Islámica de España (CIE) | Spain (Europe) | Premium |
 
 ## Developer Documentation
 
