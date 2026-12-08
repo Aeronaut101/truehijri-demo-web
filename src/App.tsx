@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import {
   Moon,
+  Sun,
   RefreshCw,
   Code2,
   Building2,
@@ -14,6 +15,7 @@ import {
   Sparkles,
   Clock,
   ShieldCheck,
+  ShieldAlert,
   Play,
   Plus,
   Trash2,
@@ -115,7 +117,37 @@ interface BatchResultRow {
   } | null;
 }
 
-type TabKey = "explorer" | "widget" | "business" | "docs";
+interface AuditEntry {
+  id: number;
+  lunarMonthId: number;
+  actor: string;
+  reason: string;
+  evidenceUrl: string | null;
+  createdAt: string;
+  newState?: {
+    monthName?: string;
+    hijriYear?: number;
+    gregorianStart?: string;
+    sightingStatus?: string;
+  };
+}
+
+type TabKey = "explorer" | "widget" | "business" | "docs" | "admin";
+
+const HIJRI_MONTHS = [
+  "Muharram",
+  "Safar",
+  "Rabi al-Awwal",
+  "Rabi al-Thani",
+  "Jumada al-Awwal",
+  "Jumada al-Thani",
+  "Rajab",
+  "Sha'ban",
+  "Ramadan",
+  "Shawwal",
+  "Dhul Qi'dah",
+  "Dhul Hijjah",
+];
 
 const DEFAULT_BATCH_ROWS: BatchRow[] = [
   { id: "INV-2026-1111", label: "Q4 Zakat & Charity Distribution", gregorianDate: "2026-11-11" },
@@ -125,6 +157,19 @@ const DEFAULT_BATCH_ROWS: BatchRow[] = [
 ];
 
 export default function App() {
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    const saved = window.localStorage.getItem("hilal-theme");
+    if (saved === "dark") return true;
+    if (saved === "light") return false;
+    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", darkMode);
+    window.localStorage.setItem("hilal-theme", darkMode ? "dark" : "light");
+  }, [darkMode]);
+
   const [activeTab, setActiveTab] = useState<TabKey>("explorer");
   const [selectedDate, setSelectedDate] = useState("2026-12-07");
   const [afterMaghrib, setAfterMaghrib] = useState(false);
@@ -160,6 +205,21 @@ export default function App() {
   const [playSource, setPlaySource] = useState("chicago-hilal");
   const [playOutput, setPlayOutput] = useState<string>("");
   const [playLoading, setPlayLoading] = useState(false);
+
+  // Admin Override state
+  const [adminToken, setAdminToken] = useState("hilal-admin-demo");
+  const [ovSource, setOvSource] = useState("indonesia-bmkg");
+  const [ovYear, setOvYear] = useState(1448);
+  const [ovMonth, setOvMonth] = useState(6);
+  const [ovGregorianStart, setOvGregorianStart] = useState("2026-11-12");
+  const [ovStatus, setOvStatus] = useState<"sighted" | "not_sighted_30_days">("sighted");
+  const [ovLocation, setOvLocation] = useState("Jakarta / Kemenag RI Sidang Isbat");
+  const [ovEvidenceUrl, setOvEvidenceUrl] = useState("https://bimasislam.kemenag.go.id");
+  const [ovActor, setOvActor] = useState("committee-verifier");
+  const [ovReason, setOvReason] = useState("");
+  const [ovSubmitting, setOvSubmitting] = useState(false);
+  const [ovFeedback, setOvFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([]);
 
   const apiHeaders = useCallback(
     () => ({
@@ -207,6 +267,14 @@ export default function App() {
     }
   }, [bizSource, apiHeaders]);
 
+  const loadAuditLogs = useCallback(async () => {
+    const res = await fetch("/api/v1/admin/overrides", { headers: apiHeaders() });
+    if (res.ok) {
+      const data = await res.json();
+      setAuditLogs(data.overrides || []);
+    }
+  }, [apiHeaders]);
+
   useEffect(() => {
     loadComparisons();
   }, [loadComparisons]);
@@ -215,8 +283,10 @@ export default function App() {
     if (activeTab === "business") {
       loadHistory();
       loadUsage();
+    } else if (activeTab === "admin") {
+      loadAuditLogs();
     }
-  }, [activeTab, loadHistory, loadUsage]);
+  }, [activeTab, loadHistory, loadUsage, loadAuditLogs]);
 
   const handleSyncAll = async () => {
     setSyncing(true);
@@ -273,6 +343,45 @@ export default function App() {
     }
   };
 
+  const handleAdminOverride = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setOvSubmitting(true);
+    setOvFeedback(null);
+    try {
+      const res = await fetch("/api/v1/admin/override", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${adminToken.trim()}`,
+        },
+        body: JSON.stringify({
+          source: ovSource,
+          hijriYear: Number(ovYear),
+          hijriMonth: Number(ovMonth),
+          gregorianStart: ovGregorianStart,
+          sightingStatus: ovStatus,
+          sightingLocation: ovLocation.trim() || null,
+          evidenceUrl: ovEvidenceUrl.trim() || undefined,
+          actor: ovActor.trim() || "committee-verifier",
+          reason: ovReason.trim(),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setOvFeedback({ ok: false, text: json.error || "Override rejected" });
+      } else {
+        setOvFeedback({
+          ok: true,
+          text: `Recorded verified override for ${ovSource} (${HIJRI_MONTHS[ovMonth - 1]} ${ovYear} AH starting ${ovGregorianStart}).`,
+        });
+        setOvReason("");
+        await Promise.all([loadComparisons(), loadAuditLogs()]);
+      }
+    } finally {
+      setOvSubmitting(false);
+    }
+  };
+
   const runPlayground = async () => {
     setPlayLoading(true);
     try {
@@ -313,10 +422,15 @@ export default function App() {
     setTimeout(() => setCopiedWidget(false), 1800);
   };
 
+  const inputCls =
+    "px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40";
+  const cardCls =
+    "bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs";
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
       {/* Top Hero Header */}
-      <header className="bg-slate-950 text-white border-b border-emerald-900/40">
+      <header className="bg-slate-950 dark:bg-slate-900/95 text-white border-b border-emerald-900/40 dark:border-slate-800">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div className="flex items-start gap-3">
@@ -339,12 +453,20 @@ export default function App() {
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300">
+              <span className="text-xs px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 text-slate-300">
                 OSS Core: <strong className="text-emerald-300">2 sources (MIT)</strong>
               </span>
-              <span className="text-xs px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300">
+              <span className="text-xs px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 text-slate-300">
                 Cloud Tier: <strong className="text-amber-300">7 sources + History</strong>
               </span>
+              <button
+                onClick={() => setDarkMode((d) => !d)}
+                aria-label="Toggle dark mode"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition cursor-pointer"
+              >
+                {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-300" /> : <Moon className="w-3.5 h-3.5 text-emerald-300" />}
+                {darkMode ? "Light" : "Dark"}
+              </button>
             </div>
           </div>
 
@@ -355,6 +477,7 @@ export default function App() {
               { id: "widget", label: "Embeddable Widget", icon: LayoutGrid },
               { id: "business", label: "Business Converter & Metering", icon: Building2 },
               { id: "docs", label: "API Docs & Playground", icon: Code2 },
+              { id: "admin", label: "Admin Override", icon: ShieldAlert },
             ].map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -365,7 +488,7 @@ export default function App() {
                   className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition whitespace-nowrap cursor-pointer ${
                     active
                       ? "bg-emerald-500 text-slate-950 shadow-sm"
-                      : "bg-slate-900/70 text-slate-300 hover:bg-slate-800 hover:text-white"
+                      : "bg-slate-900/70 dark:bg-slate-950/70 text-slate-300 hover:bg-slate-800 hover:text-white"
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -382,37 +505,37 @@ export default function App() {
         {activeTab === "explorer" && (
           <div className="space-y-6">
             {/* Control Bar */}
-            <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+            <div className={`${cardCls} p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4`}>
               <div className="flex flex-wrap items-center gap-3">
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Gregorian Date
                 </label>
                 <input
                   type="date"
                   value={selectedDate}
                   onChange={(e) => setSelectedDate(e.target.value)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-medium bg-white"
+                  className={inputCls}
                 />
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={() => setSelectedDate("2026-12-07")}
-                    className="text-xs px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                    className="text-xs px-2.5 py-1.5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
                   >
                     Today (Dec 7, 2026)
                   </button>
                   <button
                     onClick={() => setSelectedDate("2025-03-31")}
-                    className="text-xs px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                    className="text-xs px-2.5 py-1.5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
                   >
                     Eid al-Fitr 1446
                   </button>
                 </div>
-                <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer ml-1">
+                <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 cursor-pointer ml-1">
                   <input
                     type="checkbox"
                     checked={afterMaghrib}
                     onChange={(e) => setAfterMaghrib(e.target.checked)}
-                    className="rounded border-slate-300 accent-emerald-600"
+                    className="rounded border-slate-300 dark:border-slate-700 accent-emerald-600"
                   />
                   After Maghrib (+1 day)
                 </label>
@@ -421,7 +544,7 @@ export default function App() {
               <button
                 onClick={handleSyncAll}
                 disabled={syncing}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white text-sm font-medium hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
               >
                 <RefreshCw className={`w-4 h-4 ${syncing ? "animate-spin" : ""}`} />
                 {syncing ? "Syncing Live Adapters..." : "Sync Live Adapters"}
@@ -430,7 +553,7 @@ export default function App() {
 
             {/* Committee Cards Grid */}
             {loadingCompare ? (
-              <div className="text-center py-16 text-slate-500">
+              <div className="text-center py-16 text-slate-500 dark:text-slate-400">
                 Loading verified committee sighting data...
               </div>
             ) : (
@@ -441,7 +564,7 @@ export default function App() {
                   return (
                     <div
                       key={item.source}
-                      className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between gap-4 hover:border-emerald-300 transition"
+                      className={`${cardCls} p-5 flex flex-col justify-between gap-4 hover:border-emerald-400 dark:hover:border-emerald-600 transition`}
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2">
@@ -450,22 +573,22 @@ export default function App() {
                               <span
                                 className={`text-[11px] font-semibold uppercase px-2 py-0.5 rounded-full ${
                                   item.tier === "oss"
-                                    ? "bg-emerald-100 text-emerald-800"
-                                    : "bg-amber-100 text-amber-800"
+                                    ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+                                    : "bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
                                 }`}
                               >
                                 {item.tier === "oss" ? "OSS Core + Paid" : "Paid Cloud"}
                               </span>
-                              <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                              <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                                 {item.methodology === "calculated"
                                   ? "Calculated Baseline"
                                   : "Physical Sighting"}
                               </span>
                             </div>
-                            <h3 className="font-semibold text-slate-900 mt-2 leading-snug">
+                            <h3 className="font-semibold text-slate-900 dark:text-white mt-2 leading-snug">
                               {item.committeeName}
                             </h3>
-                            <p className="text-xs text-slate-500 mt-0.5">
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                               {item.timezone} · {item.monthsArchived} verified months archived
                             </p>
                           </div>
@@ -475,18 +598,18 @@ export default function App() {
                         <div
                           className={`mt-4 p-3.5 rounded-lg border ${
                             isPending
-                              ? "bg-amber-50/70 border-amber-200"
+                              ? "bg-amber-50/70 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70"
                               : "bg-slate-950 text-white border-slate-800"
                           }`}
                         >
                           {isPending ? (
-                            <div className="flex items-start gap-2 text-amber-900">
-                              <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-amber-600" />
+                            <div className="flex items-start gap-2 text-amber-900 dark:text-amber-200">
+                              <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
                               <div>
                                 <div className="text-sm font-semibold">
                                   Pending Committee Announcement
                                 </div>
-                                <div className="text-xs text-amber-800 mt-0.5">
+                                <div className="text-xs text-amber-800 dark:text-amber-300/90 mt-0.5">
                                   <code>fallbackUsed: false</code> — never silently substitutes Saudi calculated dates.
                                 </div>
                               </div>
@@ -521,19 +644,19 @@ export default function App() {
                       </div>
 
                       {/* Footer Metadata & Polling State */}
-                      <div className="space-y-2 text-xs text-slate-600 border-t border-slate-100 pt-3">
+                      <div className="space-y-2 text-xs text-slate-600 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 pt-3">
                         <div className="flex items-center justify-between">
                           <span className="flex items-center gap-1.5">
                             <Clock className="w-3.5 h-3.5 text-slate-400" />
                             Next 29th night:
                           </span>
-                          <span className="font-medium text-slate-900">
+                          <span className="font-medium text-slate-900 dark:text-slate-200">
                             {item.monthStatus.next29thEvening ?? "Awaiting sync"}
                           </span>
                         </div>
                         <div className="flex items-center justify-between">
                           <span>29th-Night Scheduler:</span>
-                          <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                          <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                             {item.pollingWindow?.windowState ?? "dormant"}
                           </span>
                         </div>
@@ -542,7 +665,7 @@ export default function App() {
                             href={item.monthStatus.announcementUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-800 font-medium pt-1"
+                            className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 font-medium pt-1"
                           >
                             View official source
                             <ExternalLink className="w-3 h-3" />
@@ -560,25 +683,25 @@ export default function App() {
         {/* TAB 2: EMBEDDABLE WIDGET */}
         {activeTab === "widget" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-5 shadow-xs">
+            <div className={`${cardCls} p-6 space-y-5`}>
               <div>
-                <h2 className="text-lg font-bold text-slate-900">
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                   Embeddable Hijri Date Widget
                 </h2>
-                <p className="text-sm text-slate-600 mt-1">
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
                   Drop an automatically updating, committee-verified Hijri date card onto any mosque website, Islamic school portal, or business app.
                 </p>
               </div>
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
                     Moon Sighting Source
                   </label>
                   <select
                     value={widgetSource}
                     onChange={(e) => setWidgetSource(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
+                    className={`w-full ${inputCls}`}
                   >
                     {comparisons.map((c) => (
                       <option key={c.source} value={c.source}>
@@ -589,7 +712,7 @@ export default function App() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
                     Widget Theme
                   </label>
                   <div className="grid grid-cols-3 gap-2">
@@ -599,8 +722,8 @@ export default function App() {
                         onClick={() => setWidgetTheme(t)}
                         className={`px-3 py-2 rounded-lg text-sm font-medium capitalize border cursor-pointer ${
                           widgetTheme === t
-                            ? "border-emerald-600 bg-emerald-50 text-emerald-900"
-                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                            ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-300"
+                            : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                         }`}
                       >
                         {t}
@@ -609,12 +732,12 @@ export default function App() {
                   </div>
                 </div>
 
-                <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={widgetShowCalc}
                     onChange={(e) => setWidgetShowCalc(e.target.checked)}
-                    className="rounded border-slate-300 accent-emerald-600"
+                    className="rounded border-slate-300 dark:border-slate-700 accent-emerald-600"
                   />
                   Show calculated (Umm al-Qura) comparison badge
                 </label>
@@ -623,26 +746,26 @@ export default function App() {
               {/* Copyable Snippet */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Embed Snippet
                   </span>
                   <button
                     onClick={copyWidgetCode}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:text-emerald-800 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 cursor-pointer"
                   >
                     {copiedWidget ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedWidget ? "Copied!" : "Copy HTML"}
                   </button>
                 </div>
-                <pre className="p-3.5 rounded-lg bg-slate-950 text-emerald-200 text-xs overflow-x-auto leading-relaxed">
+                <pre className="p-3.5 rounded-lg bg-slate-950 border border-slate-800 text-emerald-200 text-xs overflow-x-auto leading-relaxed">
                   {widgetSnippet}
                 </pre>
               </div>
             </div>
 
             {/* Live Widget Preview */}
-            <div className="bg-slate-200/70 rounded-xl border border-slate-300 p-8 flex flex-col items-center justify-center">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-4">
+            <div className="bg-slate-200/70 dark:bg-slate-900/70 rounded-xl border border-slate-300 dark:border-slate-800 p-8 flex flex-col items-center justify-center">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4">
                 Live Widget Preview
               </span>
               <div
@@ -702,41 +825,41 @@ export default function App() {
           <div className="space-y-6">
             {/* Metering Summary Banner */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
-                <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <div className={`${cardCls} p-4`}>
+                <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Active API Key
                 </div>
-                <div className="font-mono text-sm font-bold text-slate-900 mt-1 truncate">
+                <div className="font-mono text-sm font-bold text-slate-900 dark:text-white mt-1 truncate">
                   {usage?.apiKey.keyPrefix ?? "hl_demo_buil"}...
                 </div>
-                <div className="text-xs text-slate-500 mt-0.5">
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   {usage?.apiKey.organizationName ?? "BuildGood Hackathon Demo"}
                 </div>
               </div>
-              <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
-                <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <div className={`${cardCls} p-4`}>
+                <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Metered Requests
                 </div>
-                <div className="text-2xl font-bold text-slate-900 mt-1">
+                <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1">
                   {usage?.summary.totalRequests ?? 0}
                 </div>
-                <div className="text-xs text-slate-500 mt-0.5">
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   {usage?.summary.totalBillableUnits ?? 0} billable units
                 </div>
               </div>
-              <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
-                <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <div className={`${cardCls} p-4`}>
+                <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Simulated Cost ($0.50/1k)
                 </div>
-                <div className="text-2xl font-bold text-emerald-700 mt-1">
+                <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-1">
                   ${(usage?.summary.simulatedCostUsd ?? 0).toFixed(4)}
                 </div>
-                <div className="text-xs text-slate-500 mt-0.5">
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Simulated billing (no real charges)
                 </div>
               </div>
-              <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
-                <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <div className={`${cardCls} p-4`}>
+                <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Mint Paid API Key
                 </div>
                 <form onSubmit={handleMintKey} className="mt-1.5 flex gap-1.5">
@@ -745,7 +868,7 @@ export default function App() {
                     value={newOrgName}
                     onChange={(e) => setNewOrgName(e.target.value)}
                     placeholder="Business name..."
-                    className="w-full px-2.5 py-1 rounded-md border border-slate-300 text-xs"
+                    className="w-full px-2.5 py-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 text-xs"
                   />
                   <button
                     type="submit"
@@ -755,7 +878,7 @@ export default function App() {
                   </button>
                 </form>
                 {mintedKey && (
-                  <div className="text-[11px] font-mono text-emerald-700 mt-1 truncate">
+                  <div className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400 mt-1 truncate">
                     Active: {mintedKey}
                   </div>
                 )}
@@ -763,13 +886,13 @@ export default function App() {
             </div>
 
             {/* Batch Business Date Backfill */}
-            <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-4">
+            <div className={`${cardCls} p-6 space-y-4`}>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-bold text-slate-900">
+                  <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                     Business Historical Date Backfill (Batch API)
                   </h2>
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-slate-600 dark:text-slate-400">
                     Retroactively convert past invoices, payroll, or zakat records using 2–3 years of verified committee sightings.
                   </p>
                 </div>
@@ -777,7 +900,7 @@ export default function App() {
                   <select
                     value={bizSource}
                     onChange={(e) => setBizSource(e.target.value)}
-                    className="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
+                    className={inputCls}
                   >
                     {comparisons.map((c) => (
                       <option key={c.source} value={c.source}>
@@ -807,7 +930,7 @@ export default function App() {
                         setBatchRows(next);
                       }}
                       placeholder="Record ID"
-                      className="col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-mono"
+                      className={`col-span-3 font-mono ${inputCls}`}
                     />
                     <input
                       value={row.label}
@@ -817,7 +940,7 @@ export default function App() {
                         setBatchRows(next);
                       }}
                       placeholder="Description"
-                      className="col-span-5 px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm"
+                      className={`col-span-5 ${inputCls}`}
                     />
                     <input
                       type="date"
@@ -827,11 +950,11 @@ export default function App() {
                         next[idx] = { ...next[idx], gregorianDate: e.target.value };
                         setBatchRows(next);
                       }}
-                      className="col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm"
+                      className={`col-span-3 ${inputCls}`}
                     />
                     <button
                       onClick={() => setBatchRows(batchRows.filter((_, i) => i !== idx))}
-                      className="col-span-1 p-1.5 text-slate-400 hover:text-rose-600 cursor-pointer"
+                      className="col-span-1 p-1.5 text-slate-400 hover:text-rose-500 cursor-pointer"
                       title="Remove row"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -845,16 +968,16 @@ export default function App() {
                       { id: `REC-${batchRows.length + 1}`, label: "New Record", gregorianDate: "2026-09-12" },
                     ])
                   }
-                  className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:text-emerald-800 pt-1 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline pt-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Business Record
                 </button>
               </div>
 
               {batchResults && (
-                <div className="mt-4 border-t border-slate-200 pt-4">
-                  <div className="flex items-center justify-between mb-2 text-xs text-slate-600">
-                    <span className="font-semibold text-slate-900">
+                <div className="mt-4 border-t border-slate-200 dark:border-slate-800 pt-4">
+                  <div className="flex items-center justify-between mb-2 text-xs text-slate-600 dark:text-slate-400">
+                    <span className="font-semibold text-slate-900 dark:text-white">
                       Conversion Results ({batchResults.length} records)
                     </span>
                     {batchMeta && (
@@ -867,7 +990,7 @@ export default function App() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm text-left border-collapse">
                       <thead>
-                        <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                        <tr className="border-b border-slate-200 dark:border-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400">
                           <th className="py-2 pr-3">ID</th>
                           <th className="py-2 pr-3">Gregorian</th>
                           <th className="py-2 pr-3">Committee Hijri Date</th>
@@ -877,17 +1000,17 @@ export default function App() {
                       </thead>
                       <tbody>
                         {batchResults.map((r) => (
-                          <tr key={r.id} className="border-b border-slate-100">
+                          <tr key={r.id} className="border-b border-slate-100 dark:border-slate-800/70">
                             <td className="py-2 pr-3 font-mono text-xs">{r.id}</td>
                             <td className="py-2 pr-3">{r.gregorianDate}</td>
-                            <td className="py-2 pr-3 font-semibold text-slate-900">
+                            <td className="py-2 pr-3 font-semibold text-slate-900 dark:text-white">
                               {r.hijriDate?.formatted ?? "Outside verified archive"}
                             </td>
-                            <td className="py-2 pr-3 text-slate-600">
+                            <td className="py-2 pr-3 text-slate-600 dark:text-slate-400">
                               {r.calculatedReference?.formatted ?? "—"}
                             </td>
                             <td className="py-2">
-                              <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800">
+                              <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
                                 {r.sightingStatus}
                               </span>
                             </td>
@@ -901,24 +1024,24 @@ export default function App() {
             </div>
 
             {/* Verified Multi-Year Archive Browser */}
-            <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs">
-              <h3 className="text-base font-bold text-slate-900 mb-1">
+            <div className={`${cardCls} p-6`}>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">
                 Verified Public Sighting Archive ({bizSource})
               </h3>
-              <p className="text-xs text-slate-500 mb-4">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
                 Stored in PostgreSQL with full source URLs and 29 vs. 30-day cycle lengths.
               </p>
               {loadingHistory ? (
-                <div className="text-sm text-slate-500 py-6">Loading archived months...</div>
+                <div className="text-sm text-slate-500 dark:text-slate-400 py-6">Loading archived months...</div>
               ) : historyMonths.length === 0 ? (
-                <div className="text-sm text-slate-500 py-6">
-                  No automated archive rows stored yet for this committee — use verified admin override or sync adapters.
+                <div className="text-sm text-slate-500 dark:text-slate-400 py-6">
+                  No automated archive rows stored yet for this committee — use Admin Override or sync adapters.
                 </div>
               ) : (
                 <div className="overflow-x-auto max-h-80 overflow-y-auto">
                   <table className="w-full text-sm text-left border-collapse">
-                    <thead className="sticky top-0 bg-white">
-                      <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                    <thead className="sticky top-0 bg-white dark:bg-slate-900">
+                      <tr className="border-b border-slate-200 dark:border-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400">
                         <th className="py-2 pr-3">Hijri Month</th>
                         <th className="py-2 pr-3">1st Day (Gregorian)</th>
                         <th className="py-2 pr-3">Length</th>
@@ -930,7 +1053,7 @@ export default function App() {
                       {historyMonths.slice(0, 36).map((m) => (
                         <tr
                           key={`${m.hijriYear}-${m.hijriMonth}`}
-                          className="border-b border-slate-100"
+                          className="border-b border-slate-100 dark:border-slate-800/70"
                         >
                           <td className="py-2 pr-3 font-medium">
                             {m.monthName} {m.hijriYear} AH
@@ -938,14 +1061,14 @@ export default function App() {
                           <td className="py-2 pr-3 font-mono text-xs">{m.gregorianStart}</td>
                           <td className="py-2 pr-3">
                             {m.lengthDays ? (
-                              <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100">
+                              <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">
                                 {m.lengthDays} days
                               </span>
                             ) : (
                               <span className="text-xs text-slate-400">Current</span>
                             )}
                           </td>
-                          <td className="py-2 pr-3 text-xs text-slate-600">
+                          <td className="py-2 pr-3 text-xs text-slate-600 dark:text-slate-400">
                             {m.sightingStatus}
                             {m.sightingLocation ? ` (${m.sightingLocation})` : ""}
                           </td>
@@ -955,7 +1078,7 @@ export default function App() {
                                 href={m.announcementUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-xs text-emerald-700 hover:underline inline-flex items-center gap-1"
+                                className="text-xs text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
                               >
                                 Proof <ExternalLink className="w-3 h-3" />
                               </a>
@@ -975,29 +1098,29 @@ export default function App() {
         {activeTab === "docs" && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="bg-white rounded-xl border border-emerald-200 p-5 shadow-xs">
-                <span className="text-xs font-semibold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+              <div className="bg-white dark:bg-slate-900 rounded-xl border border-emerald-200 dark:border-emerald-900/60 p-5 shadow-xs">
+                <span className="text-xs font-semibold uppercase px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
                   Open-Source Core (MIT)
                 </span>
                 <h3 className="text-base font-bold mt-2">/api/oss/v1/*</h3>
-                <p className="text-sm text-slate-600 mt-1">
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
                   Self-hostable, zero-database live engine supporting 2 flagship sources (<code>chicago-hilal</code> & <code>umm-al-qura</code>).
                 </p>
-                <ul className="text-xs font-mono text-slate-700 mt-3 space-y-1.5">
+                <ul className="text-xs font-mono text-slate-700 dark:text-slate-300 mt-3 space-y-1.5">
                   <li>GET /api/oss/v1/health</li>
                   <li>GET /api/oss/v1/sources</li>
                   <li>GET /api/oss/v1/current?source=chicago-hilal</li>
                 </ul>
               </div>
-              <div className="bg-white rounded-xl border border-amber-200 p-5 shadow-xs">
-                <span className="text-xs font-semibold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+              <div className="bg-white dark:bg-slate-900 rounded-xl border border-amber-200 dark:border-amber-900/60 p-5 shadow-xs">
+                <span className="text-xs font-semibold uppercase px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
                   Closed-Source Cloud API (Metered)
                 </span>
                 <h3 className="text-base font-bold mt-2">/api/v1/*</h3>
-                <p className="text-sm text-slate-600 mt-1">
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
                   PostgreSQL-backed tier with 7 regional committees, 2–3 years of archived history, batch business conversion, API keys, and audit-logged overrides.
                 </p>
-                <ul className="text-xs font-mono text-slate-700 mt-3 space-y-1.5">
+                <ul className="text-xs font-mono text-slate-700 dark:text-slate-300 mt-3 space-y-1.5">
                   <li>GET /api/v1/live/compare?date=2026-12-07</li>
                   <li>GET /api/v1/history/months?source=chicago-hilal</li>
                   <li>POST /api/v1/history/batch-convert</li>
@@ -1007,13 +1130,13 @@ export default function App() {
             </div>
 
             {/* Interactive Runner */}
-            <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-4">
-              <h3 className="text-base font-bold text-slate-900">Live API Playground</h3>
+            <div className={`${cardCls} p-6 space-y-4`}>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Live API Playground</h3>
               <div className="flex flex-wrap items-center gap-3">
                 <select
                   value={playEndpoint}
                   onChange={(e) => setPlayEndpoint(e.target.value as typeof playEndpoint)}
-                  className="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
+                  className={inputCls}
                 >
                   <option value="oss-current">OSS: GET /api/oss/v1/current</option>
                   <option value="cloud-compare">Paid: GET /api/v1/live/compare</option>
@@ -1025,7 +1148,7 @@ export default function App() {
                   <select
                     value={playSource}
                     onChange={(e) => setPlaySource(e.target.value)}
-                    className="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
+                    className={inputCls}
                   >
                     {(playEndpoint === "oss-current"
                       ? comparisons.filter((c) => c.tier === "oss")
@@ -1041,16 +1164,273 @@ export default function App() {
                 <button
                   onClick={runPlayground}
                   disabled={playLoading}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white text-sm font-medium hover:bg-slate-800 dark:hover:bg-emerald-500 cursor-pointer"
                 >
                   <Play className="w-4 h-4" />
                   {playLoading ? "Running..." : "Send Live Request"}
                 </button>
               </div>
 
-              <pre className="p-4 rounded-xl bg-slate-950 text-emerald-200 text-xs overflow-x-auto max-h-96 leading-relaxed">
+              <pre className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-emerald-200 text-xs overflow-x-auto max-h-96 leading-relaxed">
                 {playOutput || '// Click "Send Live Request" to inspect the real JSON payload from the server.'}
               </pre>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 5: ADMIN OVERRIDE & AUDIT TRAIL */}
+        {activeTab === "admin" && (
+          <div className="space-y-6">
+            <div className={`${cardCls} p-6`}>
+              <div className="flex items-start justify-between gap-4 flex-wrap mb-5">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <ShieldAlert className="w-5 h-5 text-amber-500" />
+                    Verified Manual Sighting Override
+                  </h2>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+                    Correct or enter an official committee announcement when an upstream site changes format or is delayed. Every change is protected by a Bearer token and logged immutably.
+                  </p>
+                </div>
+                <span className="text-xs font-mono px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  POST /api/v1/admin/override
+                </span>
+              </div>
+
+              <form onSubmit={handleAdminOverride} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                    Committee Source
+                  </label>
+                  <select
+                    value={ovSource}
+                    onChange={(e) => setOvSource(e.target.value)}
+                    className={`w-full ${inputCls}`}
+                  >
+                    {comparisons.map((c) => (
+                      <option key={c.source} value={c.source}>
+                        {c.committeeName} ({c.source})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                    Admin Bearer Token
+                  </label>
+                  <input
+                    type="password"
+                    value={adminToken}
+                    onChange={(e) => setAdminToken(e.target.value)}
+                    placeholder="Bearer token (demo: hilal-admin-demo)"
+                    required
+                    className={`w-full font-mono ${inputCls}`}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                      Hijri Year
+                    </label>
+                    <input
+                      type="number"
+                      min={1400}
+                      max={1500}
+                      value={ovYear}
+                      onChange={(e) => setOvYear(Number(e.target.value))}
+                      required
+                      className={`w-full ${inputCls}`}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                      Hijri Month
+                    </label>
+                    <select
+                      value={ovMonth}
+                      onChange={(e) => setOvMonth(Number(e.target.value))}
+                      className={`w-full ${inputCls}`}
+                    >
+                      {HIJRI_MONTHS.map((name, i) => (
+                        <option key={name} value={i + 1}>
+                          {i + 1} — {name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                      1st of Month (Gregorian)
+                    </label>
+                    <input
+                      type="date"
+                      value={ovGregorianStart}
+                      onChange={(e) => setOvGregorianStart(e.target.value)}
+                      required
+                      className={`w-full ${inputCls}`}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                      Sighting Outcome
+                    </label>
+                    <select
+                      value={ovStatus}
+                      onChange={(e) => setOvStatus(e.target.value as typeof ovStatus)}
+                      className={`w-full ${inputCls}`}
+                    >
+                      <option value="sighted">Sighted (29-day prev month)</option>
+                      <option value="not_sighted_30_days">Not Sighted (30-day prev month)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                    Official Announcement URL
+                  </label>
+                  <input
+                    type="url"
+                    value={ovEvidenceUrl}
+                    onChange={(e) => setOvEvidenceUrl(e.target.value)}
+                    placeholder="https://..."
+                    className={`w-full ${inputCls}`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                    Sighting Location / Authority
+                  </label>
+                  <input
+                    type="text"
+                    value={ovLocation}
+                    onChange={(e) => setOvLocation(e.target.value)}
+                    placeholder="City or committee name"
+                    className={`w-full ${inputCls}`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                    Operator / Actor Name
+                  </label>
+                  <input
+                    type="text"
+                    value={ovActor}
+                    onChange={(e) => setOvActor(e.target.value)}
+                    required
+                    className={`w-full ${inputCls}`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                    Verification Reason (Audit Log)
+                  </label>
+                  <input
+                    type="text"
+                    value={ovReason}
+                    onChange={(e) => setOvReason(e.target.value)}
+                    placeholder="e.g. Official committee press release confirmed 1st of month"
+                    minLength={5}
+                    required
+                    className={`w-full ${inputCls}`}
+                  />
+                </div>
+
+                <div className="md:col-span-2 flex items-center justify-between gap-4 pt-2">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
+                    Demo admin token: <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">hilal-admin-demo</code>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={ovSubmitting}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold disabled:opacity-50 cursor-pointer"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    {ovSubmitting ? "Recording Override..." : "Apply Verified Override"}
+                  </button>
+                </div>
+              </form>
+
+              {ovFeedback && (
+                <div
+                  className={`mt-4 p-3.5 rounded-lg text-sm border ${
+                    ovFeedback.ok
+                      ? "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200"
+                      : "bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200"
+                  }`}
+                >
+                  {ovFeedback.text}
+                </div>
+              )}
+            </div>
+
+            {/* Immutable Audit Log Table */}
+            <div className={`${cardCls} p-6`}>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">
+                Immutable Override Audit Log
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+                Every manual intervention records actor, reason, timestamp, evidence URL, and before/after snapshots.
+              </p>
+              {auditLogs.length === 0 ? (
+                <div className="text-sm text-slate-500 dark:text-slate-400 py-6">
+                  No manual overrides recorded yet. Submit the form above to test audit-logged corrections.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-200 dark:border-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400">
+                        <th className="py-2 pr-3">When</th>
+                        <th className="py-2 pr-3">Actor</th>
+                        <th className="py-2 pr-3">Month Set</th>
+                        <th className="py-2 pr-3">Reason</th>
+                        <th className="py-2">Proof</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {auditLogs.map((a) => (
+                        <tr key={a.id} className="border-b border-slate-100 dark:border-slate-800/70">
+                          <td className="py-2 pr-3 font-mono text-xs text-slate-500 dark:text-slate-400">
+                            {new Date(a.createdAt).toLocaleString()}
+                          </td>
+                          <td className="py-2 pr-3 font-medium">{a.actor}</td>
+                          <td className="py-2 pr-3">
+                            {a.newState?.monthName
+                              ? `${a.newState.monthName} ${a.newState.hijriYear} AH (${a.newState.gregorianStart})`
+                              : `Month #${a.lunarMonthId}`}
+                          </td>
+                          <td className="py-2 pr-3 text-xs text-slate-600 dark:text-slate-300">
+                            {a.reason}
+                          </td>
+                          <td className="py-2">
+                            {a.evidenceUrl ? (
+                              <a
+                                href={a.evidenceUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-xs text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
+                              >
+                                Link <ExternalLink className="w-3 h-3" />
+                              </a>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         )}
