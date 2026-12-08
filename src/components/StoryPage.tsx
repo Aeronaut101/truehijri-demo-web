@@ -51,34 +51,36 @@ export function StoryPage({ onLaunchApp }: StoryPageProps) {
   // Scroll choreography phases:
   // 0.00 -> 0.22: Solar Gregorian world (warm amber sun, dusk sky)
   // 0.22 -> 0.45: Sun eclipses & morphs into crescent Hilal as sky turns midnight navy
-  // 0.45 -> 0.72: Optical telescope reticle locks onto the crescent (TrueHijri)
+  // 0.45 -> 0.72: Upper & lower eye arcs sweep into frame + center star blooms (TrueHijri Eye)
   // 0.72 -> 1.00: Deep night starfield for Free vs Premium & CTA
   const moonPhase = clamp((progress - 0.14) / 0.24, 0, 1);
-  const reticlePhase = clamp((progress - 0.42) / 0.2, 0, 1);
+  const eyePhase = clamp((progress - 0.42) / 0.22, 0, 1);
   const starOpacity = clamp((progress - 0.16) / 0.22, 0, 1);
 
   // Sky background interpolation (warm sunset dusk -> deep midnight navy)
-  const skyTopR = Math.round(lerp(30, 5, moonPhase));
-  const skyTopG = Math.round(lerp(41, 12, moonPhase));
-  const skyTopB = Math.round(lerp(79, 28, moonPhase));
+  const skyTopR = Math.round(lerp(30, 3, moonPhase));
+  const skyTopG = Math.round(lerp(41, 14, moonPhase));
+  const skyTopB = Math.round(lerp(79, 39, moonPhase));
 
   const skyBotR = Math.round(lerp(146, 7, moonPhase));
   const skyBotG = Math.round(lerp(64, 24, moonPhase));
   const skyBotB = Math.round(lerp(34, 38, moonPhase));
 
-  // Eclipse shadow circle slides over the sun to carve a crisp crescent moon
-  const shadowCx = lerp(175, 118, moonPhase);
-  const shadowCy = lerp(55, 86, moonPhase);
+  // Eclipse shadow slides downward/inward to carve an upward-cradling golden crescent
+  const shadowCx = lerp(168, 100, moonPhase);
+  const shadowCy = lerp(38, 86, moonPhase);
   const orbColor =
     moonPhase < 0.5
-      ? `rgb(${Math.round(lerp(251, 250, moonPhase * 2))}, ${Math.round(
-          lerp(191, 212, moonPhase * 2),
-        )}, ${Math.round(lerp(36, 95, moonPhase * 2))})`
-      : `rgb(${Math.round(lerp(250, 251, (moonPhase - 0.5) * 2))}, ${Math.round(
-          lerp(212, 201, (moonPhase - 0.5) * 2),
-        )}, ${Math.round(lerp(95, 79, (moonPhase - 0.5) * 2))})`;
+      ? `rgb(${Math.round(lerp(251, 255, moonPhase * 2))}, ${Math.round(
+          lerp(191, 204, moonPhase * 2),
+        )}, ${Math.round(lerp(36, 100, moonPhase * 2))})`
+      : "#FFCC64";
 
   const sunRaysOpacity = clamp(1 - moonPhase * 1.8, 0, 1);
+  // Top and bottom eyelids sweep smoothly into frame as eyePhase goes 0 -> 1
+  const topLidOffsetY = lerp(-46, 0, eyePhase);
+  const bottomLidOffsetY = lerp(46, 0, eyePhase);
+  const centerStarScale = lerp(0.2, 1, eyePhase);
 
   return (
     <div
@@ -171,7 +173,7 @@ export function StoryPage({ onLaunchApp }: StoryPageProps) {
               </radialGradient>
               <mask id="crescentMask">
                 <rect width="200" height="200" fill="white" />
-                <circle cx={shadowCx} cy={shadowCy} r="44" fill="black" />
+                <circle cx={shadowCx} cy={shadowCy} r="34" fill="black" />
               </mask>
             </defs>
 
@@ -191,24 +193,71 @@ export function StoryPage({ onLaunchApp }: StoryPageProps) {
             </g>
 
             {/* Sun / Crescent Moon Orb */}
-            <circle cx="100" cy="100" r="44" fill={orbColor} mask="url(#crescentMask)" />
+            <circle cx="100" cy="100" r="36" fill={orbColor} mask="url(#crescentMask)" />
 
-            {/* Optical Telescope Lens Reticle (fades in during Act 3-4) */}
-            <g style={{ opacity: reticlePhase }}>
-              <circle
-                cx="100"
-                cy="100"
-                r="74"
-                fill="none"
-                stroke="#10b981"
-                strokeWidth="2.5"
-                strokeDasharray="10 6"
-              />
-              <circle cx="100" cy="100" r="62" fill="none" stroke="#fbbf24" strokeWidth="1" opacity="0.7" />
-              <line x1="100" y1="16" x2="100" y2="34" stroke="#fbbf24" strokeWidth="2" />
-              <line x1="100" y1="166" x2="100" y2="184" stroke="#fbbf24" strokeWidth="2" />
-              <line x1="16" y1="100" x2="34" y2="100" stroke="#fbbf24" strokeWidth="2" />
-              <line x1="166" y1="100" x2="184" y2="100" stroke="#fbbf24" strokeWidth="2" />
+            {/* Eye Logo Reveal: Top & bottom emerald eye arcs sweep into frame + golden star blooms in center */}
+            <g style={{ opacity: eyePhase }}>
+              {/* Upper eyelid arc sweeping down */}
+              <g transform={`translate(0, ${topLidOffsetY})`}>
+                <path
+                  d="M 14 100 Q 100 28 186 100"
+                  fill="none"
+                  stroke="#039D6D"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M 42 96 Q 68 58 92 52"
+                  fill="none"
+                  stroke="#FFCC64"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  opacity="0.7"
+                />
+                <path
+                  d="M 158 96 Q 132 58 108 52"
+                  fill="none"
+                  stroke="#FFCC64"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  opacity="0.7"
+                />
+              </g>
+
+              {/* Lower eyelid arc sweeping up */}
+              <g transform={`translate(0, ${bottomLidOffsetY})`}>
+                <path
+                  d="M 14 100 Q 100 172 186 100"
+                  fill="none"
+                  stroke="#039D6D"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M 42 104 Q 68 142 92 148"
+                  fill="none"
+                  stroke="#FFCC64"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  opacity="0.7"
+                />
+                <path
+                  d="M 158 104 Q 132 142 108 148"
+                  fill="none"
+                  stroke="#FFCC64"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  opacity="0.7"
+                />
+              </g>
+
+              {/* Center four-point golden star blooming inside the crescent */}
+              <g transform={`translate(100, 92) scale(${centerStarScale})`}>
+                <path
+                  d="M 0 -18 C 2 -5 5 -2 18 0 C 5 2 2 5 0 18 C -2 5 -5 2 -18 0 C -5 -2 -2 -5 0 -18 Z"
+                  fill="#FFCC64"
+                />
+              </g>
             </g>
           </svg>
         </div>
