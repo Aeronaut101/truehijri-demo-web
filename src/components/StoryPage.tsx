@@ -195,7 +195,7 @@ export function StoryPage({ onLaunchApp }: StoryPageProps) {
             {/* Sun / Crescent Moon Orb */}
             <circle cx="100" cy="100" r="36" fill={orbColor} mask="url(#crescentMask)" />
 
-            {/* Eye Logo Reveal: Top & bottom emerald eye arcs sweep into frame + golden star blooms in center */}
+            {/* Eye Logo Reveal: Clean top & bottom emerald eye arcs sweep into frame + tilted 5-pointed star blooms in center */}
             <g style={{ opacity: eyePhase }}>
               {/* Upper eyelid arc sweeping down */}
               <g transform={`translate(0, ${topLidOffsetY})`}>
@@ -205,22 +205,6 @@ export function StoryPage({ onLaunchApp }: StoryPageProps) {
                   stroke="#039D6D"
                   strokeWidth="6"
                   strokeLinecap="round"
-                />
-                <path
-                  d="M 42 96 Q 68 58 92 52"
-                  fill="none"
-                  stroke="#FFCC64"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  opacity="0.7"
-                />
-                <path
-                  d="M 158 96 Q 132 58 108 52"
-                  fill="none"
-                  stroke="#FFCC64"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  opacity="0.7"
                 />
               </g>
 
@@ -233,28 +217,12 @@ export function StoryPage({ onLaunchApp }: StoryPageProps) {
                   strokeWidth="6"
                   strokeLinecap="round"
                 />
-                <path
-                  d="M 42 104 Q 68 142 92 148"
-                  fill="none"
-                  stroke="#FFCC64"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  opacity="0.7"
-                />
-                <path
-                  d="M 158 104 Q 132 142 108 148"
-                  fill="none"
-                  stroke="#FFCC64"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  opacity="0.7"
-                />
               </g>
 
-              {/* Center four-point golden star blooming inside the crescent */}
-              <g transform={`translate(100, 92) scale(${centerStarScale})`}>
-                <path
-                  d="M 0 -18 C 2 -5 5 -2 18 0 C 5 2 2 5 0 18 C -2 5 -5 2 -18 0 C -5 -2 -2 -5 0 -18 Z"
+              {/* Smaller tilted 5-pointed star (classic crescent-and-star style) blooming in the center */}
+              <g transform={`translate(100, 90) scale(${centerStarScale}) rotate(-18)`}>
+                <polygon
+                  points="0,-11.5 2.6,-3.6 10.9,-3.5 4.2,1.4 6.8,9.3 0,4.4 -6.8,9.3 -4.2,1.4 -10.9,-3.5 -2.6,-3.6"
                   fill="#FFCC64"
                 />
               </g>
