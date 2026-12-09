@@ -115,6 +115,27 @@ interface BatchRow {
   gregorianDate: string;
 }
 
+interface WebhookSub {
+  id: number;
+  url: string;
+  committeeSlugs: string[];
+  events: string[];
+  signingSecretMasked: string;
+  active: boolean;
+  createdAt: string;
+}
+
+interface WebhookDelivery {
+  id: number;
+  subscriptionId: number;
+  eventType: string;
+  committeeSlug: string | null;
+  statusCode: number | null;
+  success: boolean;
+  errorMessage: string | null;
+  deliveredAt: string;
+}
+
 interface BatchResultRow {
   id: string;
   label: string | null;
@@ -416,6 +437,15 @@ export default function App() {
   const [newOrgName, setNewOrgName] = useState("");
   const [mintedKey, setMintedKey] = useState<string | null>(null);
 
+  // Webhook subscriptions state
+  const [webhooks, setWebhooks] = useState<WebhookSub[]>([]);
+  const [webhookDeliveries, setWebhookDeliveries] = useState<WebhookDelivery[]>([]);
+  const [whUrl, setWhUrl] = useState("");
+  const [whCommittee, setWhCommittee] = useState("all");
+  const [whCreatedSecret, setWhCreatedSecret] = useState<string | null>(null);
+  const [whFeedback, setWhFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [whBusy, setWhBusy] = useState(false);
+
   // API Playground state
   const [playEndpoint, setPlayEndpoint] = useState<
     "oss-current" | "cloud-compare" | "cloud-history" | "cloud-convert"
@@ -473,6 +503,15 @@ export default function App() {
     }
   }, [apiHeaders]);
 
+  const loadWebhooks = useCallback(async () => {
+    const res = await fetch("/api/v1/webhooks", { headers: apiHeaders() });
+    if (res.ok) {
+      const data = await res.json();
+      setWebhooks(data.webhooks || []);
+      setWebhookDeliveries(data.recentDeliveries || []);
+    }
+  }, [apiHeaders]);
+
   const loadHistory = useCallback(async () => {
     setLoadingHistory(true);
     try {
@@ -504,10 +543,11 @@ export default function App() {
     if (activeTab === "business") {
       loadHistory();
       loadUsage();
+      loadWebhooks();
     } else if (activeTab === "admin") {
       loadAuditLogs();
     }
-  }, [activeTab, loadHistory, loadUsage, loadAuditLogs]);
+  }, [activeTab, loadHistory, loadUsage, loadWebhooks, loadAuditLogs]);
 
   const handleSyncAll = async () => {
     setSyncing(true);
@@ -578,7 +618,75 @@ export default function App() {
       setMintedKey(data.apiKey);
       setApiKey(data.apiKey);
       setNewOrgName("");
-      setTimeout(() => loadUsage(), 200);
+      setTimeout(() => {
+        loadUsage();
+        loadWebhooks();
+      }, 200);
+    }
+  };
+
+  const handleCreateWebhook = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setWhBusy(true);
+    setWhFeedback(null);
+    setWhCreatedSecret(null);
+    try {
+      const res = await fetch("/api/v1/webhooks", {
+        method: "POST",
+        headers: apiHeaders(),
+        body: JSON.stringify({
+          url: whUrl.trim(),
+          committeeSlugs: whCommittee === "all" ? [] : [whCommittee],
+          events: ["month.confirmed", "month.override"],
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setWhFeedback({ ok: false, text: data.error || `Failed (HTTP ${res.status})` });
+      } else {
+        setWhCreatedSecret(data.signingSecret);
+        setWhUrl("");
+        setWhFeedback({ ok: true, text: `Webhook registered for ${data.url}.` });
+        await Promise.all([loadWebhooks(), loadUsage()]);
+      }
+    } finally {
+      setWhBusy(false);
+    }
+  };
+
+  const handleTestWebhook = async (id: number) => {
+    setWhBusy(true);
+    setWhFeedback(null);
+    try {
+      const res = await fetch(`/api/v1/webhooks/${id}/test`, {
+        method: "POST",
+        headers: apiHeaders(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (data.success) {
+        setWhFeedback({
+          ok: true,
+          text: `Delivered signed test event to ${data.url} (HTTP ${data.statusCode}).`,
+        });
+      } else {
+        setWhFeedback({
+          ok: false,
+          text: `Test delivery to ${data.url ?? "endpoint"} failed: ${data.errorMessage || `HTTP ${data.statusCode ?? res.status}`}`,
+        });
+      }
+      await loadWebhooks();
+    } finally {
+      setWhBusy(false);
+    }
+  };
+
+  const handleDeleteWebhook = async (id: number) => {
+    const res = await fetch(`/api/v1/webhooks/${id}`, {
+      method: "DELETE",
+      headers: apiHeaders(),
+    });
+    if (res.ok) {
+      await loadWebhooks();
     }
   };
 
@@ -1665,6 +1773,175 @@ export default function App() {
                 </div>
               )}
             </div>
+
+            {/* Push Webhooks (29th-Night Automation) */}
+            <div className={`${cardCls} p-6 space-y-4`}>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-emerald-500" />
+                    Push Webhooks (29th-Night Automation)
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Register an HTTPS endpoint to receive HMAC-SHA256 signed <code>month.confirmed</code> and <code>month.override</code> events automatically the moment a committee announces a new lunar month.
+                  </p>
+                </div>
+                <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 self-start">
+                  X-TrueHijri-Signature
+                </span>
+              </div>
+
+              <form onSubmit={handleCreateWebhook} className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <input
+                  type="url"
+                  required
+                  value={whUrl}
+                  onChange={(e) => setWhUrl(e.target.value)}
+                  placeholder="https://your-app.example.com/webhooks/truehijri"
+                  className={`md:col-span-6 ${inputCls}`}
+                />
+                <select
+                  value={whCommittee}
+                  onChange={(e) => setWhCommittee(e.target.value)}
+                  className={`md:col-span-4 ${inputCls}`}
+                >
+                  <option value="all">All 16 Committees</option>
+                  {comparisons.map((c) => (
+                    <option key={c.source} value={c.source}>
+                      {c.committeeName} ({c.source})
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="submit"
+                  disabled={whBusy}
+                  className="md:col-span-2 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold disabled:opacity-50 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  Subscribe
+                </button>
+              </form>
+
+              {whFeedback && (
+                <div
+                  className={`text-xs px-3 py-2 rounded-lg border ${
+                    whFeedback.ok
+                      ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200"
+                      : "bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800 text-red-800 dark:text-red-200"
+                  }`}
+                >
+                  {whFeedback.text}
+                </div>
+              )}
+
+              {whCreatedSecret && (
+                <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs space-y-1">
+                  <div className="font-semibold text-amber-900 dark:text-amber-200">
+                    One-Time Signing Secret (store this now to verify X-TrueHijri-Signature):
+                  </div>
+                  <div className="flex items-center justify-between gap-2 font-mono bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded border border-amber-200 dark:border-amber-800/70">
+                    <span className="truncate">{whCreatedSecret}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(whCreatedSecret);
+                        setCopiedSlug("wh-secret");
+                        setTimeout(() => setCopiedSlug(null), 1500);
+                      }}
+                      className="text-emerald-700 dark:text-emerald-400 hover:underline shrink-0 cursor-pointer"
+                    >
+                      {copiedSlug === "wh-secret" ? "Copied" : "Copy"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {webhooks.length === 0 ? (
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  No active webhook subscriptions on this API key yet. Add any public HTTPS endpoint (such as webhook.site for testing) and click Send Test.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {webhooks.map((sub) => (
+                    <div
+                      key={sub.id}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-mono text-xs font-semibold text-slate-900 dark:text-white truncate">
+                          {sub.url}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap gap-2">
+                          <span>
+                            Committees:{" "}
+                            {sub.committeeSlugs.length === 0
+                              ? "All 16"
+                              : sub.committeeSlugs.join(", ")}
+                          </span>
+                          <span>·</span>
+                          <span>Events: {sub.events.join(", ")}</span>
+                          <span>·</span>
+                          <span className="font-mono">{sub.signingSecretMasked}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          disabled={whBusy}
+                          onClick={() => handleTestWebhook(sub.id)}
+                          className="text-xs font-medium px-2.5 py-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                        >
+                          Send Test
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteWebhook(sub.id)}
+                          className="p-1.5 rounded-md text-slate-400 hover:text-red-500 cursor-pointer"
+                          title="Delete webhook"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {webhookDeliveries.length > 0 && (
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
+                    Recent Webhook Deliveries
+                  </div>
+                  <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                    {webhookDeliveries.slice(0, 8).map((d) => (
+                      <div
+                        key={d.id}
+                        className="flex items-center justify-between text-[11px] font-mono px-2.5 py-1.5 rounded bg-slate-50 dark:bg-slate-950/50 border border-slate-200/70 dark:border-slate-800"
+                      >
+                        <span className="flex items-center gap-2">
+                          <span
+                            className={`px-1.5 py-0.5 rounded font-semibold ${
+                              d.success
+                                ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300"
+                                : "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300"
+                            }`}
+                          >
+                            {d.statusCode ?? "ERR"}
+                          </span>
+                          <span>{d.eventType}</span>
+                          {d.committeeSlug && (
+                            <span className="text-slate-500">({d.committeeSlug})</span>
+                          )}
+                        </span>
+                        <span className="text-slate-500 truncate max-w-[220px]">
+                          {d.errorMessage ?? new Date(d.deliveredAt).toLocaleTimeString()}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -1695,11 +1972,53 @@ export default function App() {
                   PostgreSQL-backed tier with 16 regional committees across 5 continents (North America, Europe, Africa, Middle East, Asia-Pacific), 2–3 years of archived history, batch business conversion, API keys, and audit-logged overrides.
                 </p>
                 <ul className="text-xs font-mono text-slate-700 dark:text-slate-300 mt-3 space-y-1.5">
-                  <li>GET /api/v1/live/compare?date=2026-12-07</li>
+                  <li>GET /api/v1/live/compare (Live Regional or ?date=YYYY-MM-DD)</li>
                   <li>GET /api/v1/history/months?source=chicago-hilal</li>
                   <li>POST /api/v1/history/batch-convert</li>
-                  <li>POST /api/v1/admin/override (Bearer token)</li>
+                  <li>POST /api/v1/webhooks · GET /api/v1/webhooks · POST /api/v1/webhooks/:id/test</li>
+                  <li>POST /api/v1/admin/override · POST /api/v1/scheduler/sync (Bearer ADMIN_TOKEN)</li>
                 </ul>
+              </div>
+            </div>
+
+            {/* Push Webhooks & Signature Verification Docs */}
+            <div className={`${cardCls} p-6 space-y-3`}>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    Push Webhooks &amp; HMAC-SHA256 Verification
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    Subscribe your backend once via <code>POST /api/v1/webhooks</code> (with <code>X-API-Key</code>). When the 29th-night scheduler or an admin override records a new lunar month, TrueHijri pushes a signed JSON payload with <code>X-TrueHijri-Event</code> and <code>X-TrueHijri-Signature: t=&lt;unix&gt;,v1=&lt;hmac_sha256&gt;</code>.
+                  </p>
+                </div>
+                <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 self-start">
+                  Premium Tier
+                </span>
+              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+                <pre className="p-3.5 rounded-lg bg-slate-950 text-emerald-300 overflow-x-auto leading-relaxed">
+{`// Register a webhook (all 16 committees or specific slugs)
+POST /api/v1/webhooks
+X-API-Key: <your-api-key>
+{
+  "url": "https://api.yourapp.com/webhooks/truehijri",
+  "committeeSlugs": ["chicago-hilal", "new-crescent-uk"],
+  "events": ["month.confirmed", "month.override"]
+}`}
+                </pre>
+                <pre className="p-3.5 rounded-lg bg-slate-950 text-sky-300 overflow-x-auto leading-relaxed">
+{`// Verify X-TrueHijri-Signature in Node.js
+import crypto from "node:crypto";
+const sig = req.header("x-truehijri-signature"); // t=...,v1=...
+const [, t] = sig.match(/t=(\\d+)/) ?? [];
+const [, v1] = sig.match(/v1=([a-f0-9]+)/) ?? [];
+const expected = crypto
+  .createHmac("sha256", process.env.TRUEHIJRI_WEBHOOK_SECRET)
+  .update(\`\${t}.\${rawBody}\`)
+  .digest("hex");
+const valid = crypto.timingSafeEqual(Buffer.from(v1), Buffer.from(expected));`}
+                </pre>
               </div>
             </div>
 
