@@ -1032,10 +1032,40 @@ export default function App() {
                 {filteredComparisons.map((item) => {
                   const isPending = !item.hijriDate;
                   const diff = item.calculatedReference?.dayDifference ?? 0;
+                  const isNonCalc = item.methodology !== "calculated";
+                  const is29thNight =
+                    isNonCalc &&
+                    !isPending &&
+                    (item.hijriDate?.day === 29 ||
+                      item.pollingWindow?.windowState === "active_29th");
+                  const isSighted =
+                    isNonCalc &&
+                    !isPending &&
+                    !item.provisional &&
+                    item.monthStatus.sightingStatus === "sighted";
+                  const isNotSighted30 =
+                    isNonCalc &&
+                    !isPending &&
+                    !item.provisional &&
+                    item.monthStatus.sightingStatus === "not_sighted_30_days";
+                  const isFreshNewMonth =
+                    isNonCalc &&
+                    !isPending &&
+                    !item.provisional &&
+                    (item.hijriDate?.day === 1 || item.hijriDate?.day === 2);
+
+                  const cardGlowCls = is29thNight
+                    ? "border-amber-400/70 dark:border-amber-500/50 ring-1 ring-amber-400/40 shadow-[0_0_26px_-6px_rgba(251,191,36,0.38)]"
+                    : isFreshNewMonth && isSighted
+                      ? "border-emerald-400/70 dark:border-emerald-500/50 ring-1 ring-emerald-400/40 shadow-[0_0_26px_-6px_rgba(16,185,129,0.35)]"
+                      : isFreshNewMonth && isNotSighted30
+                        ? "border-indigo-400/60 dark:border-indigo-500/50 ring-1 ring-indigo-400/35 shadow-[0_0_24px_-6px_rgba(129,140,248,0.32)]"
+                        : "hover:border-emerald-400 dark:hover:border-emerald-600";
+
                   return (
                     <div
                       key={item.source}
-                      className={`${cardCls} p-5 flex flex-col justify-between gap-4 hover:border-emerald-400 dark:hover:border-emerald-600 transition`}
+                      className={`${cardCls} ${cardGlowCls} p-5 flex flex-col justify-between gap-4 transition`}
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2">
@@ -1129,8 +1159,35 @@ export default function App() {
                                   {item.gregorianDate}
                                 </span>
                               </div>
-                              <div className="text-lg font-bold mt-0.5">
-                                {item.hijriDate!.formatted}
+                              <div className="flex items-center justify-between gap-2 mt-1">
+                                <div className="text-lg font-bold">
+                                  {item.hijriDate!.formatted}
+                                </div>
+                                {is29thNight ? (
+                                  <span
+                                    title="Active 29th-night crescent watch in this committee's timezone"
+                                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/40 shrink-0"
+                                  >
+                                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                                    29th Night
+                                  </span>
+                                ) : isSighted ? (
+                                  <span
+                                    title="Current month started via confirmed crescent sighting"
+                                    className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/35 shrink-0"
+                                  >
+                                    <Moon className="w-3 h-3 fill-emerald-300/40" />
+                                    Sighted
+                                  </span>
+                                ) : isNotSighted30 ? (
+                                  <span
+                                    title="Crescent not sighted on prior 29th; 30 days completed"
+                                    className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-400/15 text-indigo-200 border border-indigo-400/35 shrink-0"
+                                  >
+                                    <Moon className="w-3 h-3 opacity-70" />
+                                    Not Sighted (30d)
+                                  </span>
+                                ) : null}
                               </div>
                               {item.provisional && item.provisionalReason && (
                                 <p className="text-[11px] text-amber-200/90 mt-1 leading-snug">
