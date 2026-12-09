@@ -46,9 +46,13 @@ interface ComparisonItem {
   tier: "oss" | "paid";
   monthsArchived: number;
   gregorianDate: string;
+  committeeLocalDate?: string;
+  committeeLocalTime?: string;
   afterMaghrib: boolean;
   hijriDate: HijriDate | null;
   fallbackUsed: boolean;
+  provisional?: boolean;
+  provisionalReason?: string | null;
   monthStatus: {
     gregorianStart: string | null;
     previousMonthDays: number | null;
@@ -217,20 +221,66 @@ const LOCATION_KEYWORDS: Record<string, string> = {
   "moonsighting-australia": "australia sydney melbourne perth brisbane adelaide oceania asia pacific",
 };
 
-function getLocalTodayIso(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+const COMMON_TIMEZONES = [
+  "America/Los_Angeles",
+  "America/Denver",
+  "America/Chicago",
+  "America/New_York",
+  "America/Toronto",
+  "Europe/London",
+  "Europe/Berlin",
+  "Africa/Casablanca",
+  "Africa/Cairo",
+  "Africa/Johannesburg",
+  "Asia/Riyadh",
+  "Asia/Karachi",
+  "Asia/Jakarta",
+  "Asia/Kuala_Lumpur",
+  "Australia/Sydney",
+  "UTC",
+];
+
+function getDetectedTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
 }
 
-function getLocalTodayLabel(): string {
-  return new Date().toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+function getTodayIsoInTimeZone(timeZone: string): string {
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date());
+    const y = parts.find((p) => p.type === "year")?.value;
+    const m = parts.find((p) => p.type === "month")?.value;
+    const d = parts.find((p) => p.type === "day")?.value;
+    if (y && m && d) return `${y}-${m}-${d}`;
+  } catch {
+    // fall through
+  }
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+function formatNowInTimeZone(timeZone: string): string {
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZoneName: "short",
+    }).format(new Date());
+  } catch {
+    return new Date().toISOString();
+  }
 }
 
 export default function App() {
@@ -281,7 +331,10 @@ export default function App() {
     return "explorer";
   });
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
-  const [selectedDate, setSelectedDate] = useState(() => getLocalTodayIso());
+  const detectedTimeZone = useMemo(() => getDetectedTimeZone(), []);
+  const [userTimeZone, setUserTimeZone] = useState<string>(() => getDetectedTimeZone());
+  const [dateMode, setDateMode] = useState<"live_regional" | "fixed_date">("live_regional");
+  const [selectedDate, setSelectedDate] = useState(() => getTodayIsoInTimeZone(getDetectedTimeZone()));
   const [afterMaghrib, setAfterMaghrib] = useState(false);
   const [apiKey, setApiKey] = useState("hl_demo_buildgood_2026");
 
@@ -397,10 +450,13 @@ export default function App() {
   const loadComparisons = useCallback(async () => {
     setLoadingCompare(true);
     try {
-      const res = await fetch(
-        `/api/v1/live/compare?date=${encodeURIComponent(selectedDate)}&afterMaghrib=${afterMaghrib}`,
-        { headers: apiHeaders() },
-      );
+      const qs =
+        dateMode === "live_regional"
+          ? `afterMaghrib=${afterMaghrib}`
+          : `date=${encodeURIComponent(selectedDate)}&afterMaghrib=${afterMaghrib}`;
+      const res = await fetch(`/api/v1/live/compare?${qs}`, {
+        headers: apiHeaders(),
+      });
       if (res.ok) {
         const data = await res.json();
         setComparisons(data.comparisons || []);
@@ -408,7 +464,7 @@ export default function App() {
     } finally {
       setLoadingCompare(false);
     }
-  }, [selectedDate, afterMaghrib, apiHeaders]);
+  }, [dateMode, selectedDate, afterMaghrib, apiHeaders]);
 
   const loadUsage = useCallback(async () => {
     const res = await fetch("/api/v1/usage", { headers: apiHeaders() });
@@ -718,45 +774,111 @@ export default function App() {
         {activeTab === "explorer" && (
           <div className="space-y-6">
             {/* Control Bar */}
-            <div className={`${cardCls} p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4`}>
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Gregorian Date
-                </label>
-                <input
-                  type="date"
-                  value={selectedDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  className={inputCls}
-                />
-                <div className="flex items-center gap-1.5">
+            <div className={`${cardCls} p-4 space-y-3`}>
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-100 dark:bg-slate-800/80">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDateMode("live_regional");
+                        setSelectedDate(getTodayIsoInTimeZone(userTimeZone));
+                      }}
+                      className={`text-xs font-semibold px-2.5 py-1.5 rounded-md transition cursor-pointer ${
+                        dateMode === "live_regional"
+                          ? "bg-emerald-600 text-white shadow-xs"
+                          : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                      }`}
+                    >
+                      Live Regional Time
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDateMode("fixed_date")}
+                      className={`text-xs font-semibold px-2.5 py-1.5 rounded-md transition cursor-pointer ${
+                        dateMode === "fixed_date"
+                          ? "bg-slate-900 dark:bg-slate-700 text-white shadow-xs"
+                          : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                      }`}
+                    >
+                      Fixed Date
+                    </button>
+                  </div>
+
+                  <input
+                    type="date"
+                    value={selectedDate}
+                    onChange={(e) => {
+                      setSelectedDate(e.target.value);
+                      setDateMode("fixed_date");
+                    }}
+                    className={inputCls}
+                  />
+
                   <button
-                    onClick={() => setSelectedDate(getLocalTodayIso())}
-                    className="text-xs px-2.5 py-1.5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
-                  >
-                    Today ({getLocalTodayLabel()})
-                  </button>
-                  <button
-                    onClick={() => setSelectedDate("2025-03-31")}
+                    type="button"
+                    onClick={() => {
+                      setSelectedDate("2025-03-31");
+                      setDateMode("fixed_date");
+                    }}
                     className="text-xs px-2.5 py-1.5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
                   >
                     Eid al-Fitr 1446
                   </button>
+
+                  <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 cursor-pointer ml-1">
+                    <input
+                      type="checkbox"
+                      checked={afterMaghrib}
+                      onChange={(e) => setAfterMaghrib(e.target.checked)}
+                      className="rounded border-slate-300 dark:border-slate-700 accent-emerald-600"
+                    />
+                    After Maghrib (+1 day)
+                  </label>
                 </div>
-                <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 cursor-pointer ml-1">
-                  <input
-                    type="checkbox"
-                    checked={afterMaghrib}
-                    onChange={(e) => setAfterMaghrib(e.target.checked)}
-                    className="rounded border-slate-300 dark:border-slate-700 accent-emerald-600"
-                  />
-                  After Maghrib (+1 day)
-                </label>
+
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 text-xs font-medium text-emerald-700 dark:text-emerald-300 shrink-0">
+                  <Clock className="w-3.5 h-3.5" />
+                  Auto-synced via 29th-night scheduler
+                </div>
               </div>
 
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                <Clock className="w-3.5 h-3.5" />
-                Auto-synced via 29th-night scheduler
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Your Timezone:
+                  </span>
+                  <select
+                    value={userTimeZone}
+                    onChange={(e) => {
+                      const tz = e.target.value;
+                      setUserTimeZone(tz);
+                      if (dateMode === "live_regional") {
+                        setSelectedDate(getTodayIsoInTimeZone(tz));
+                      }
+                    }}
+                    className="text-xs px-2.5 py-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
+                  >
+                    {!COMMON_TIMEZONES.includes(detectedTimeZone) && (
+                      <option value={detectedTimeZone}>
+                        {detectedTimeZone} (Auto-detected)
+                      </option>
+                    )}
+                    {COMMON_TIMEZONES.map((tz) => (
+                      <option key={tz} value={tz}>
+                        {tz === detectedTimeZone ? `${tz} (Auto-detected)` : tz}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {formatNowInTimeZone(userTimeZone)}
+                  </span>
+                </div>
+                <span className="text-slate-500 dark:text-slate-400">
+                  {dateMode === "live_regional"
+                    ? "Each committee card reflects its own local calendar date right now."
+                    : `Comparing all committees on fixed Gregorian date ${selectedDate}.`}
+                </span>
               </div>
             </div>
 
@@ -956,7 +1078,10 @@ export default function App() {
                               {item.committeeName}
                             </h3>
                             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                              {item.timezone} · {item.monthsArchived} verified months archived
+                              {item.timezone}
+                              {item.committeeLocalTime ? ` · Local: ${item.committeeLocalTime}` : ""}
+                              {" · "}
+                              {item.monthsArchived} verified months
                             </p>
                             {item.criteriaSummary && (
                               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
@@ -971,7 +1096,9 @@ export default function App() {
                           className={`mt-4 p-3.5 rounded-lg border ${
                             isPending
                               ? "bg-amber-50/70 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70"
-                              : "bg-slate-950 text-white border-slate-800"
+                              : item.provisional
+                                ? "bg-amber-950/90 text-white border-amber-600/70"
+                                : "bg-slate-950 text-white border-slate-800"
                           }`}
                         >
                           {isPending ? (
@@ -988,12 +1115,28 @@ export default function App() {
                             </div>
                           ) : (
                             <>
-                              <div className="text-xs text-emerald-300 font-medium uppercase tracking-wider">
-                                Verified Hijri Date
+                              <div className="flex items-center justify-between gap-2">
+                                <div
+                                  className={`text-xs font-medium uppercase tracking-wider ${
+                                    item.provisional ? "text-amber-300" : "text-emerald-300"
+                                  }`}
+                                >
+                                  {item.provisional
+                                    ? "Tentative · Pending 29th Sighting"
+                                    : "Verified Hijri Date"}
+                                </div>
+                                <span className="text-[11px] text-slate-400 font-mono">
+                                  {item.gregorianDate}
+                                </span>
                               </div>
                               <div className="text-lg font-bold mt-0.5">
                                 {item.hijriDate!.formatted}
                               </div>
+                              {item.provisional && item.provisionalReason && (
+                                <p className="text-[11px] text-amber-200/90 mt-1 leading-snug">
+                                  {item.provisionalReason}
+                                </p>
+                              )}
                               <div className="flex items-center justify-between text-xs text-slate-300 mt-2 pt-2 border-t border-slate-800">
                                 <span>
                                   1st of month: {item.monthStatus.gregorianStart}
@@ -1006,7 +1149,9 @@ export default function App() {
                                   >
                                     {diff === 0
                                       ? "Matches Umm al-Qura"
-                                      : `${diff > 0 ? "+" : ""}${diff}d vs Umm al-Qura`}
+                                      : diff > 0
+                                        ? `${diff}d ahead of Umm al-Qura`
+                                        : `${Math.abs(diff)}d behind Umm al-Qura`}
                                   </span>
                                 )}
                               </div>
