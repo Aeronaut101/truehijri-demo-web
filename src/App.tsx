@@ -1283,19 +1283,19 @@ export default function App() {
                                   </span>
                                 ) : isSighted ? (
                                   <span
-                                    title="Current month started via confirmed crescent sighting"
+                                    title="This month began after a confirmed crescent sighting on the prior 29th night"
                                     className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/35 shrink-0"
                                   >
                                     <Moon className="w-3 h-3 fill-emerald-300/40" />
-                                    Sighted
+                                    Started: Sighted
                                   </span>
                                 ) : isNotSighted30 ? (
                                   <span
-                                    title="Crescent not sighted on prior 29th; 30 days completed"
+                                    title="Crescent was not sighted on the prior 29th night, so the previous month completed 30 days before this month began"
                                     className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-400/15 text-indigo-200 border border-indigo-400/35 shrink-0"
                                   >
                                     <Moon className="w-3 h-3 opacity-70" />
-                                    Not Sighted (30d)
+                                    Started: After 30d
                                   </span>
                                 ) : null}
                               </div>
