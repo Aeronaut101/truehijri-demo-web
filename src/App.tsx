@@ -240,6 +240,8 @@ const LOCATION_KEYWORDS: Record<string, string> = {
   "indonesia-bmkg": "indonesia jakarta surabaya bandung medan southeast asia se asia asia mabims",
   "malaysia-jakim": "malaysia kuala lumpur penang johor singapore brunei southeast asia se asia asia mabims",
   "moonsighting-australia": "australia sydney melbourne perth brisbane adelaide oceania asia pacific",
+  "diyanet-turkey": "turkey turkiye istanbul ankara izmir europe balkans diyanet calculated",
+  "isna-fcna": "usa united states canada north america isna fcna fiqh council new york chicago toronto calculated",
 };
 
 const COMMON_TIMEZONES = [
@@ -1805,7 +1807,7 @@ export default function App() {
                   onChange={(e) => setWhCommittee(e.target.value)}
                   className={`md:col-span-4 ${inputCls}`}
                 >
-                  <option value="all">All 16 Committees</option>
+                  <option value="all">All 18 Committees</option>
                   {comparisons.map((c) => (
                     <option key={c.source} value={c.source}>
                       {c.committeeName} ({c.source})
@@ -1875,7 +1877,7 @@ export default function App() {
                           <span>
                             Committees:{" "}
                             {sub.committeeSlugs.length === 0
-                              ? "All 16"
+                              ? "All 18"
                               : sub.committeeSlugs.join(", ")}
                           </span>
                           <span>·</span>
@@ -1969,7 +1971,7 @@ export default function App() {
                 </span>
                 <h3 className="text-base font-bold mt-2">/api/v1/*</h3>
                 <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-                  PostgreSQL-backed tier with 16 regional committees across 5 continents (North America, Europe, Africa, Middle East, Asia-Pacific), 2–3 years of archived history, batch business conversion, API keys, and audit-logged overrides.
+                  PostgreSQL-backed tier with 18 regional committees across 5 continents (North America, Europe, Africa, Middle East, Asia-Pacific), 2–3 years of archived history, batch business conversion, signed push webhooks, API keys, and audit-logged overrides.
                 </p>
                 <ul className="text-xs font-mono text-slate-700 dark:text-slate-300 mt-3 space-y-1.5">
                   <li>GET /api/v1/live/compare (Live Regional or ?date=YYYY-MM-DD)</li>
@@ -2034,7 +2036,7 @@ const valid = crypto.timingSafeEqual(Buffer.from(v1), Buffer.from(expected));`}
                   </p>
                 </div>
                 <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 self-start">
-                  16 live sources (2 Free + 14 Premium)
+                  18 live sources (2 Free + 16 Premium)
                 </span>
               </div>
 
@@ -2162,6 +2164,20 @@ const valid = crypto.timingSafeEqual(Buffer.from(v1), Buffer.from(expected));`}
                         region: "Malaysia (SE Asia)",
                         tier: "paid",
                         method: "Rukyat + MABIMS criteria (≥3° alt, ≥6.4° elong)",
+                      },
+                      {
+                        slug: "diyanet-turkey",
+                        name: "Diyanet Presidency of Religious Affairs",
+                        region: "Turkey & Europe",
+                        tier: "paid",
+                        method: "Calculated · Global Visibility (Istanbul 2016)",
+                      },
+                      {
+                        slug: "isna-fcna",
+                        name: "ISNA / Fiqh Council of North America",
+                        region: "North America (US / Canada)",
+                        tier: "paid",
+                        method: "Calculated · Conjunction <12:00 UTC / Makkah",
                       },
                     ].map((src) => (
                       <tr key={src.slug} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
